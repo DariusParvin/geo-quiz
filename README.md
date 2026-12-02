@@ -1,7 +1,7 @@
 # Geo Quiz
 
-A simple, frontend-only geography quiz for practising flags, capitals and country locations. Built for phone and iPad.
+A frontend-only geography quiz: flags, capitals and country locations. Works on phone and iPad.
 
 **Play:** https://dariusparvin.github.io/geo-quiz/
 
-Spec & mockups: [spec.html](https://dariusparvin.github.io/geo-quiz/spec.html)
+The app lives in `docs/`, which GitHub Pages serves from `main`. Run it locally with `python3 -m http.server -d docs`. The spec is `spec.html` (not deployed).

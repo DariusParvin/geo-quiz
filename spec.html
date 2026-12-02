@@ -165,7 +165,7 @@ table.spec th { color: var(--muted); font-weight: 600; font-size: 12px; text-tra
 <div class="hero">
   <h1>Geo Quiz: spec</h1>
   <p>A frontend-only website for learning flags, capitals and where countries are. It works on phone and iPad, lets you filter the country set, and has you redo the ones you missed until you've got them all.</p>
-  <p style="font-size:15px">Theme: <b>Atlas (old cartographer)</b> · Hosted on GitHub Pages: <a href="https://dariusparvin.github.io/geo-quiz/">dariusparvin.github.io/geo-quiz</a> · Repo: <a href="https://github.com/DariusParvin/geo-quiz">github.com/DariusParvin/geo-quiz</a></p>
+  <p style="font-size:15px">Theme: <b>Atlas (old cartographer)</b> · Live quiz: <a href="https://dariusparvin.github.io/geo-quiz/">dariusparvin.github.io/geo-quiz</a> · Repo: <a href="https://github.com/DariusParvin/geo-quiz">github.com/DariusParvin/geo-quiz</a><br>This spec lives in the repo (<code>spec.html</code>) and is not published on the site.</p>
 </div>
 
 <!-- ================= DECISIONS ================= -->
@@ -180,8 +180,8 @@ table.spec th { color: var(--muted); font-weight: 600; font-size: 12px; text-tra
     <tr><td>Population filter</td><td>A dropdown. The default is "All countries" (no minimum).</td><td><span class="pill ok">decided</span></td></tr>
     <tr><td>Countries on two continents</td><td>Counted under both (e.g. Russia appears in Europe and in Asia).</td><td><span class="pill ok">decided</span></td></tr>
     <tr><td>Map accuracy</td><td>Real country borders (Natural Earth data). The map mockups below now draw the real data.</td><td><span class="pill ok">decided</span></td></tr>
-    <tr><td>Hosting</td><td>GitHub Pages, from the <code>main</code> branch</td><td><span class="pill ok">decided</span></td></tr>
-    <tr><td>Map modes in v1?</td><td>Recommendation: yes, built last (see <a href="#maps">section 3</a>)</td><td><span class="pill">needs your OK</span></td></tr>
+    <tr><td>Hosting</td><td>GitHub Pages. Pages serves only the <code>docs/</code> folder (the app) from <code>main</code>, so every push deploys it. The spec is not on the site.</td><td><span class="pill ok">decided</span></td></tr>
+    <tr><td>Map modes</td><td>In v1, built together with flags and capitals. Static maps: a fixed view per question, no pinch-zoom (for now).</td><td><span class="pill ok">decided</span></td></tr>
   </table></div>
 </section>
 
@@ -265,24 +265,20 @@ table.spec th { color: var(--muted); font-weight: 600; font-size: 12px; text-tra
 
 <!-- ================= MAPS ================= -->
 <section class="doc" id="maps">
-  <h2>3. Map accuracy &amp; when to build map modes</h2>
+  <h2>3. Maps</h2>
   <h3>Accuracy</h3>
   <p>Yes, the blobs in the first draft were just placeholders. The real app uses <b>Natural Earth</b> borders (the standard free map dataset), drawn in the browser with <code>d3-geo</code>. The map mockups below already draw that real data: Brazil, Kenya and their neighbours are their real shapes.</p>
   <ul>
     <li>Detail level: the 1:50m dataset (~750 KB, about 170 KB compressed). It's accurate enough to tell Belgium from the Netherlands and to show island chains.</li>
-    <li>The map zooms to the right continent for each question, with pinch-zoom and drag for a closer look.</li>
-    <li><b>Microstates</b> (Vatican, Monaco, San Marino, Liechtenstein, Singapore, Maldives, Pacific islands…) are too small to see or tap at continent zoom. They get a small ring marker that you can tap.</li>
+    <li><b>Static views, no pinch-zoom (for now).</b> Each question draws one fixed map:
+      <ul><li><i>Name it</i>: centred on the shaded country, sized to show it and its neighbours.</li>
+      <li><i>Find it</i>: the whole continent, so the view doesn't give the answer away. Tap a country to drop a pin, then Confirm.</li></ul></li>
+    <li><b>Small countries</b> (Vatican, Monaco, Kosovo, Singapore, Maldives, Pacific islands…) are too small to see or tap at continent scale. Any country drawn smaller than a fingertip gets a dashed ring that you can tap.</li>
     <li>Disputed areas (Kashmir, Western Sahara, Crimea…) are drawn as Natural Earth draws them. A short note in the About page says so.</li>
   </ul>
 
-  <h3>Decision 5 explained: map modes in v1 or v2?</h3>
-  <div class="callout">
-    <p><b>The question:</b> should the first release include the two map quizzes, or launch with flags and capitals only and add maps afterwards?</p>
-    <p><b>Why it matters:</b> flags and capitals are just text and pictures, quick to build. The map modes are about half of the total work, because they need the map data loaded, a projection that zooms to the right region, touch pinch-zoom and drag that doesn't fight the page scroll, working out which country a tap landed on, the microstate markers, and testing on real phones and iPads.</p>
-    <p><b>v1:</b> everything arrives together, and "country locations" (one of your three core topics) is there from day one. The first release takes longer.</p>
-    <p><b>v2:</b> you can use flags and capitals sooner. Location quizzes come later.</p>
-    <p><b>My recommendation:</b> include them in v1 but build them <i>last</i>. Flags and capitals become usable on the live site first, and maps are added before calling it done. Tell me if you'd rather ship without maps first.</p>
-  </div>
+  <h3>Why static maps</h3>
+  <p>Pinch-zoom was going to be most of the map work: touch gestures that don't fight page scrolling, and testing on many devices. Fixed views avoid all of that, and still show the country with enough context to learn where it is. So map modes ship in v1 alongside flags and capitals. Zooming can be added later if the continent views feel too small for places like the Caribbean or the Balkans.</p>
 </section>
 
 <!-- ================= DESIGN ================= -->
@@ -354,8 +350,7 @@ table.spec th { color: var(--muted); font-weight: 600; font-size: 12px; text-tra
       <div class="route"><b style="width:43%"></b><i style="left:43%"></i></div>
       <div class="ask">which country is shaded?</div>
       <div class="mapframe"><span class="compass">✦ n</span>
-        <svg data-map viewBox="0 0 246 250" data-bounds="-84,13,-33,-56" data-hl="076"><text x="123" y="125" text-anchor="middle" font-size="11" font-family="Inter" fill="#3b2f22">loading real map…</text></svg>
-        <div class="zoom"><span>+</span><span>−</span></div></div>
+        <svg data-map viewBox="0 0 246 250" data-bounds="-84,13,-33,-56" data-hl="076"><text x="123" y="125" text-anchor="middle" font-size="11" font-family="Inter" fill="#3b2f22">loading real map…</text></svg></div>
       <div class="opts" style="margin-top:10px"><div class="opt">Argentina</div><div class="opt">Brazil</div><div class="opt">Bolivia</div><div class="opt">Paraguay</div></div>
     </div></div><figcaption><b>Map: name it.</b> Real borders, zoomed to the continent, with the target shaded red-brown. Answer by choosing or by writing.</figcaption></figure>
 
@@ -364,10 +359,9 @@ table.spec th { color: var(--muted); font-weight: 600; font-size: 12px; text-tra
       <div class="route"><b style="width:18%"></b><i style="left:18%"></i></div>
       <div class="ask">tap to locate<b>Kenya</b></div>
       <div class="mapframe"><span class="compass">✦ n</span>
-        <svg data-map viewBox="0 0 246 330" data-bounds="-18,30,52,-35" data-pin="37.9,0.2" data-rings="1"><text x="123" y="165" text-anchor="middle" font-size="11" font-family="Inter" fill="#3b2f22">loading real map…</text></svg>
-        <div class="zoom"><span>+</span><span>−</span></div></div>
+        <svg data-map viewBox="0 0 246 330" data-bounds="-18,30,52,-35" data-pin="37.9,0.2" data-rings="1"><text x="123" y="165" text-anchor="middle" font-size="11" font-family="Inter" fill="#3b2f22">loading real map…</text></svg></div>
       <div class="btn" style="margin-top:10px">Confirm</div>
-    </div></div><figcaption><b>Map: find it.</b> Tap to drop a pin, pinch to zoom, then Confirm. Microstates get tappable rings (Seychelles, Comoros, Mauritius, São Tomé, Cape Verde shown).</figcaption></figure>
+    </div></div><figcaption><b>Map: find it.</b> The whole continent is shown. Tap to drop a pin, then Confirm. Microstates get tappable rings (Seychelles, Comoros, Mauritius, São Tomé, Cape Verde shown).</figcaption></figure>
   </div>
 
   <h3>Feedback &amp; results</h3>
@@ -438,8 +432,7 @@ table.spec th { color: var(--muted); font-weight: 600; font-size: 12px; text-tra
     <div class="main">
       <div class="ask" style="text-align:left;margin:0">which country is shaded?</div>
       <div class="mapframe"><span class="compass">✦ n</span>
-        <svg data-map viewBox="0 0 470 330" data-bounds="-92,14,-30,-56" data-hl="076"><text x="235" y="165" text-anchor="middle" font-size="11" font-family="Inter" fill="#3b2f22">loading real map…</text></svg>
-        <div class="zoom"><span>+</span><span>−</span></div></div>
+        <svg data-map viewBox="0 0 470 330" data-bounds="-92,14,-30,-56" data-hl="076"><text x="235" y="165" text-anchor="middle" font-size="11" font-family="Inter" fill="#3b2f22">loading real map…</text></svg></div>
       <div class="opts"><div class="opt">1 · Argentina</div><div class="opt">2 · Brazil</div><div class="opt">3 · Bolivia</div><div class="opt">4 · Paraguay</div></div>
     </div>
   </div></div></div>
@@ -452,13 +445,15 @@ table.spec th { color: var(--muted); font-weight: 600; font-size: 12px; text-tra
   <div class="grid2">
     <div class="card"><h4>Stack</h4><ul>
       <li>Plain HTML + CSS + JavaScript modules. No build step, no framework.</li>
-      <li>Hosted on <b>GitHub Pages</b> from <code>main</code> (repo root): <a href="https://dariusparvin.github.io/geo-quiz/">dariusparvin.github.io/geo-quiz</a></li>
-      <li>Pushing to <code>main</code> deploys the site</li>
+      <li>Hosted on <b>GitHub Pages</b>: <a href="https://dariusparvin.github.io/geo-quiz/">dariusparvin.github.io/geo-quiz</a></li>
+      <li>Pages serves only <code>docs/</code> from <code>main</code>; every push deploys</li>
+      <li>Run locally: <code>python3 -m http.server -d docs</code></li>
     </ul></div>
     <div class="card"><h4>Data (bundled in the repo, works offline)</h4><ul>
       <li>Country facts: a one-off snapshot of the open <code>mledoze/countries</code> dataset, trimmed into a single <code>countries.json</code></li>
       <li>Flags: SVG files from <code>flag-icons</code> (MIT)</li>
-      <li>Map: Natural Earth via <code>world-atlas</code> 50m TopoJSON + <code>d3-geo</code></li>
+      <li>Map: Natural Earth via <code>world-atlas</code> 50m TopoJSON + <code>d3-geo</code> and <code>topojson-client</code> (vendored)</li>
+      <li>Population: World Bank (latest year), with restcountries as fallback. Rebuilt with <code>scripts/build_data.py</code></li>
     </ul></div>
   </div>
   <h3>Country record</h3>
@@ -476,25 +471,25 @@ table.spec th { color: var(--muted); font-weight: 600; font-size: 12px; text-tra
   "flagLookalikes": []
 }</code></pre>
   <h3>Files</h3>
-<pre><code>index.html          the app (currently a placeholder)
-spec.html           this document
-css/app.css         Atlas theme
-js/main.js          screens &amp; state (setup → round → summary → results)
-js/quiz.js          builds questions, picks wrong options, manages retry rounds
-js/match.js         answer normalising + alternate names (exact spelling)
-js/map.js           d3-geo map, zoom, working out which country was tapped
-js/store.js         localStorage: last setup, best times
-data/countries.json
-data/countries-50m.json
-flags/*.svg
-manifest.webmanifest, sw.js   PWA / offline</code></pre>
-  <h3>Milestones</h3>
-  <ol>
-    <li><b>M1</b>: Flag &amp; capital quizzes (choosing), filters, retry rounds, timer, Atlas theme. Live on Pages.</li>
-    <li><b>M2</b>: Writing mode (exact spelling + alternate names), best times, final results screen</li>
-    <li><b>M3</b>: Map modes (name it / find it), real borders, pinch-zoom, microstate rings</li>
-    <li><b>M4</b>: Offline/PWA, iPad two-column polish</li>
-  </ol>
+<pre><code>spec.html                   this document (not deployed)
+scripts/build_data.py       rebuilds countries.json + flags from the open datasets
+docs/                       the app (the only folder GitHub Pages serves)
+  index.html
+  css/app.css               Atlas theme
+  js/main.js                screens &amp; state (setup → round → summary → results)
+  js/quiz.js                filters, wrong-option picking, labels, best-time keys
+  js/match.js               answer normalising + alternate names (exact spelling)
+  js/map.js                 static d3-geo maps, rings for small countries, tap detection
+  js/store.js               localStorage: last setup, best times
+  data/countries.json       241 countries &amp; territories (197 sovereign)
+  data/countries-50m.json   Natural Earth borders
+  flags/*.svg               flag-icons (MIT)
+  vendor/                   d3-array, d3-geo, topojson-client</code></pre>
+  <h3>Status</h3>
+  <ul>
+    <li><b>v1 (built in one go):</b> all six quiz types including both map modes, filters, choosing &amp; writing, retry rounds, timer with pause, personal bests, iPad two-column layout. Live on Pages.</li>
+    <li><b>Later:</b> offline / add-to-home-screen (PWA), optional map zoom, the ideas below.</li>
+  </ul>
 </section>
 
 <!-- ================= EXTRAS ================= -->
