@@ -89,7 +89,7 @@ h1 { font-style: italic; font-weight: 500; font-size: 32px; margin: 8px 0 0; tex
 .stage { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .side { display: none; }
 .prompt { display: flex; flex-direction: column; }
-.flagframe { margin: 10px auto 8px; padding: 10px; background: var(--card); border: 1px solid rgba(59,47,34,.33); box-shadow: 0 2px 0 rgba(59,47,34,.2); transform: rotate(-1.5deg); }
+.flagframe { margin: 10px auto 8px; padding: 10px; background: var(--card); border: 1px solid rgba(59,47,34,.33); box-shadow: 0 2px 0 rgba(59,47,34,.2); }
 .flagframe img { width: min(64vw, 260px); aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid rgba(59,47,34,.15); }
 .quiz.type .flagframe img { width: min(52vw, 220px); }
 .q { text-align: center; font-size: 22px; font-style: italic; font-weight: 500; margin: 8px 0 14px; }
