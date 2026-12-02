@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geo Quiz Spec</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #fafaf9; --surface: #ffffff; --text: #1c1917; --muted: #57534e; --line: #e7e5e4;
+  --accent: #a4452c; --accent-soft: #f6e3dc; --code: #f5f5f4; --ok: #15803d; --ok-soft: #dcfce7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c0a09; --surface: #1c1917; --text: #f5f5f4; --muted: #a8a29e; --line: #292524;
+    --accent: #e0805f; --accent-soft: #3b1f16; --code: #292524; --ok: #4ade80; --ok-soft: #14321f;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c0a09; --surface: #1c1917; --text: #f5f5f4; --muted: #a8a29e; --line: #292524;
+  --accent: #e0805f; --accent-soft: #3b1f16; --code: #292524; --ok: #4ade80; --ok-soft: #14321f;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, -apple-system, system-ui, sans-serif; }
+a { color: var(--accent); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; gap: 16px; height: 56px; overflow-x: auto; white-space: nowrap; }
+header.top strong { font-size: 15px; }
+header.top nav { display: flex; gap: 4px; }
+header.top nav a { text-decoration: none; color: var(--muted); font-size: 14px; padding: 6px 10px; border-radius: 8px; }
+header.top nav a:hover { background: var(--line); color: var(--text); }
+.hero { padding: 56px 0 24px; }
+.hero h1 { font-size: clamp(32px, 6vw, 48px); line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.02em; }
+.hero p { color: var(--muted); max-width: 700px; font-size: 18px; margin: 0 0 8px; }
+section.doc { padding: 32px 0; border-top: 1px solid var(--line); }
+section.doc h2 { font-size: 26px; margin: 0 0 16px; letter-spacing: -0.01em; }
+section.doc h3 { font-size: 18px; margin: 28px 0 8px; }
+section.doc p, section.doc li { max-width: 780px; }
+.muted { color: var(--muted); }
+code { background: var(--code); padding: 1px 6px; border-radius: 4px; font-size: 0.9em; font-family: "JetBrains Mono", ui-monospace, monospace; }
+pre { background: var(--code); padding: 16px; border-radius: 10px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+pre code { background: none; padding: 0; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+.card h4 { margin: 0 0 6px; font-size: 15px; }
+.card p, .card ul { margin: 0; font-size: 14px; color: var(--muted); }
+.card ul { padding-left: 18px; }
+.tablewrap { overflow-x: auto; }
+table.spec { border-collapse: collapse; width: 100%; font-size: 14px; }
+table.spec th, table.spec td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.spec th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 600; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.callout { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 10px 10px 0; max-width: 780px; font-size: 15px; }
+.callout p { margin: 0 0 8px; } .callout p:last-child { margin: 0; }
+
+/* ---------- mockup frames ---------- */
+.shots { display: flex; gap: 28px; overflow-x: auto; padding: 20px 4px 12px; scroll-snap-type: x mandatory; }
+.shot { flex: none; scroll-snap-align: start; margin: 0; }
+.shot figcaption { font-size: 13px; color: var(--muted); margin-top: 10px; max-width: 280px; }
+.shot figcaption b { color: var(--text); }
+.phone { width: 280px; height: 580px; border-radius: 38px; border: 9px solid #111; background: #111; overflow: hidden; position: relative; box-shadow: 0 12px 30px rgba(0,0,0,.18); }
+.phone::before { content: ""; position: absolute; top: 7px; left: 50%; transform: translateX(-50%); width: 76px; height: 20px; background: #111; border-radius: 12px; z-index: 5; }
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; padding: 38px 16px 18px; }
+.tablet { width: 780px; height: 540px; border-radius: 28px; border: 12px solid #111; background: #111; overflow: hidden; position: relative; box-shadow: 0 12px 30px rgba(0,0,0,.18); }
+.tablet .screen { padding: 22px 26px; flex-direction: row; gap: 22px; }
+.tabletwrap { overflow-x: auto; padding: 12px 4px; }
+.emoji-flag { font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; line-height: 1; }
+.swatches { display: flex; gap: 6px; margin: 8px 0 4px; flex-wrap: wrap; }
+.swatches span { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--line); }
+
+/* ===== ATLAS THEME ===== */
+.t-atlas { background: #f3e9d2; color: #3b2f22; font-family: Fraunces, Georgia, serif; }
+.t-atlas .bar { display: flex; justify-content: space-between; font-size: 12px; font-variant: small-caps; letter-spacing: .06em; }
+.t-atlas .route { height: 8px; margin: 8px 0 12px; background: repeating-linear-gradient(90deg, #3b2f22 0 4px, transparent 4px 9px) left center / 100% 1.5px no-repeat; position: relative; }
+.t-atlas .route i { position: absolute; top: -1px; width: 9px; height: 9px; border-radius: 50%; background: #a4452c; margin-left: -4px; }
+.t-atlas .route b { position: absolute; left: 0; top: 3px; height: 2px; background: #a4452c; }
+.t-atlas h1 { font-style: italic; font-weight: 500; font-size: 30px; margin: 4px 0 0; text-align: center; }
+.t-atlas .sub { text-align: center; font-size: 12px; font-variant: small-caps; letter-spacing: .1em; margin-bottom: 10px; }
+.t-atlas .lbl { font-size: 11px; font-variant: small-caps; letter-spacing: .1em; margin: 10px 0 5px; border-bottom: 1px solid #3b2f2240; }
+.t-atlas .tiles { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+.t-atlas .tile { border: 1.5px solid #3b2f22; border-radius: 4px; padding: 7px 4px; text-align: center; font-size: 12px; }
+.t-atlas .tile b { display: block; font-size: 20px; font-weight: 400; }
+.t-atlas .tile.on { background: #3b2f22; color: #f3e9d2; }
+.t-atlas .dirsel { font-size: 12px; margin-top: 6px; display: flex; justify-content: space-between; border: 1.5px solid #3b2f22; border-radius: 4px; padding: 6px 10px; background: #fffaf0; }
+.t-atlas .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.t-atlas .chip { font-size: 11px; padding: 3px 8px; border: 1px solid #3b2f22; border-radius: 99px; }
+.t-atlas .chip.on { background: #a4452c; border-color: #a4452c; color: #fff; }
+.t-atlas .select { display: flex; justify-content: space-between; align-items: center; border: 1.5px solid #3b2f22; border-radius: 4px; padding: 7px 10px; font-size: 14px; background: #fffaf0; }
+.t-atlas .select::after { content: "▾"; font-size: 12px; }
+.t-atlas .select.open { border-color: #a4452c; box-shadow: 0 0 0 2px #a4452c40; }
+.t-atlas .menu { position: absolute; left: 16px; right: 16px; background: #fffaf0; border: 1.5px solid #3b2f22; border-radius: 6px; box-shadow: 4px 4px 0 #3b2f22; z-index: 3; font-size: 14px; overflow: hidden; }
+.t-atlas .menu div { padding: 8px 12px; border-bottom: 1px dotted #3b2f2250; display: flex; justify-content: space-between; }
+.t-atlas .menu div:last-child { border-bottom: 0; }
+.t-atlas .menu div small { opacity: .6; font-size: 11px; }
+.t-atlas .menu .on { background: #a4452c; color: #fff; }
+.t-atlas .menu .on small { opacity: .85; }
+.t-atlas .scrim { position: absolute; inset: 0; background: #3b2f2230; z-index: 2; }
+.t-atlas .seg { display: flex; border: 1.5px solid #3b2f22; border-radius: 4px; overflow: hidden; font-size: 12px; }
+.t-atlas .seg span { flex: 1; text-align: center; padding: 5px; }
+.t-atlas .seg span + span { border-left: 1.5px solid #3b2f22; }
+.t-atlas .seg .on { background: #3b2f22; color: #f3e9d2; }
+.t-atlas .btn { margin-top: auto; background: #a4452c; color: #fff; text-align: center; padding: 12px; border-radius: 4px; font-size: 16px; font-style: italic; box-shadow: 3px 3px 0 #3b2f22; }
+.t-atlas .btn.ghost { background: transparent; color: #3b2f22; box-shadow: none; border: 1.5px solid #3b2f22; margin-top: 8px; padding: 9px; font-size: 14px; }
+.t-atlas .flagframe { margin: 10px auto 6px; padding: 10px; background: #fffaf0; border: 1px solid #3b2f2255; box-shadow: 0 2px 0 #3b2f2230; transform: rotate(-1.5deg); }
+.t-atlas .flagframe .emoji-flag { font-size: 110px; display: block; }
+.t-atlas .q { text-align: center; font-size: 20px; font-style: italic; margin: 8px 0 14px; }
+.t-atlas .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.t-atlas .opt { border: 1.5px solid #3b2f22; border-radius: 4px; padding: 13px 6px; text-align: center; font-size: 15px; background: #fffaf0; }
+.t-atlas .opt.ok { background: #5b7a4a; border-color: #5b7a4a; color: #fff; }
+.t-atlas .opt.no { background: #a4452c; border-color: #a4452c; color: #fff; text-decoration: line-through; }
+.t-atlas .input { border-bottom: 2px solid #3b2f22; font-size: 24px; padding: 6px 2px; margin: 4px 0 6px; }
+.t-atlas .input.bad { border-color: #a4452c; color: #a4452c; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.t-atlas .input .caret { display: inline-block; width: 2px; height: 22px; background: #a4452c; vertical-align: middle; animation: blink 1s steps(1) infinite; }
+.t-atlas .hint { font-size: 12px; opacity: .75; }
+.t-atlas .note { background: #fffaf0; border: 1px solid #3b2f2240; border-left: 3px solid #a4452c; padding: 10px 12px; font-size: 13px; margin-top: 12px; }
+.t-atlas .note b { font-size: 18px; display: block; }
+.t-atlas .kbd { margin: auto -16px -18px; background: #d6ccb6; padding: 8px 4px 14px; display: grid; grid-template-columns: repeat(10,1fr); gap: 4px; font-family: Inter, sans-serif; font-size: 12px; }
+.t-atlas .kbd span { background: #fffaf0; border-radius: 4px; text-align: center; padding: 8px 0; }
+.t-atlas .mapframe { border: 1.5px solid #3b2f22; background: #c9d8d0; position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.t-atlas .mapframe svg { display: block; width: 100%; height: 100%; }
+.t-atlas .mapframe .zoom { position: absolute; right: 6px; bottom: 6px; display: flex; flex-direction: column; gap: 4px; }
+.t-atlas .mapframe .zoom span { width: 28px; height: 28px; background: #fffaf0; border: 1px solid #3b2f22; display: grid; place-items: center; font-family: Inter, sans-serif; font-weight: 600; }
+.t-atlas .mapframe .compass { position: absolute; left: 8px; top: 6px; font-size: 11px; font-variant: small-caps; letter-spacing: .1em; }
+.t-atlas .ask { text-align: center; font-size: 13px; font-variant: small-caps; letter-spacing: .08em; margin-bottom: 6px; }
+.t-atlas .ask b { display: block; font-size: 26px; font-variant: normal; letter-spacing: 0; font-weight: 700; }
+.t-atlas .stamp { margin: 6px auto 8px; width: 140px; height: 140px; border: 3px double #a4452c; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #a4452c; transform: rotate(-8deg); }
+.t-atlas .stamp b { font-size: 32px; font-weight: 700; }
+.t-atlas .missed { font-size: 14px; }
+.t-atlas .missed div { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dotted #3b2f2260; }
+.t-atlas .missed div small { margin-left: auto; font-size: 11px; opacity: .7; font-style: italic; }
+.t-atlas .ledger { font-size: 13px; margin-top: 4px; }
+.t-atlas .ledger div { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dotted #3b2f2260; }
+.t-atlas .ledger .tot { font-weight: 700; font-size: 15px; border-bottom: 2px solid #3b2f22; }
+.t-atlas .best { text-align: center; font-style: italic; color: #a4452c; font-size: 14px; margin: 6px 0; }
+.t-atlas .bigtime { text-align: center; font-size: 46px; font-weight: 700; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.t-atlas.tab .side { width: 230px; flex: none; display: flex; flex-direction: column; }
+.t-atlas.tab .main { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.t-atlas.tab .opts { grid-template-columns: repeat(4,1fr); }
+@keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <strong>🧭 Geo Quiz</strong>
+    <nav>
+      <a href="#decisions">Decisions</a>
+      <a href="#features">Features</a>
+      <a href="#maps">Maps</a>
+      <a href="#design">Design</a>
+      <a href="#tech">Tech</a>
+      <a href="#extras">Ideas</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<div class="hero">
+  <h1>Geo Quiz: spec</h1>
+  <p>A frontend-only website for learning flags, capitals and where countries are. It works on phone and iPad, lets you filter the country set, and has you redo the ones you missed until you've got them all.</p>
+  <p style="font-size:15px">Theme: <b>Atlas (old cartographer)</b> · Hosted on GitHub Pages: <a href="https://dariusparvin.github.io/geo-quiz/">dariusparvin.github.io/geo-quiz</a> · Repo: <a href="https://github.com/DariusParvin/geo-quiz">github.com/DariusParvin/geo-quiz</a></p>
+</div>
+
+<!-- ================= DECISIONS ================= -->
+<section class="doc" id="decisions">
+  <h2>1. Decisions</h2>
+  <div class="tablewrap"><table class="spec">
+    <tr><th>Topic</th><th>Decision</th><th></th></tr>
+    <tr><td>Theme</td><td>Atlas (old cartographer). The other four themes are dropped.</td><td><span class="pill ok">decided</span></td></tr>
+    <tr><td>Flag question wording</td><td>"Whose flag is this?"</td><td><span class="pill ok">decided</span></td></tr>
+    <tr><td>Retry rounds</td><td>At the end of each round, the next round is just the misses. Missed countries are not mixed back into the current round.</td><td><span class="pill ok">decided</span></td></tr>
+    <tr><td>Typing</td><td>No typos allowed: the spelling must be exact. Case, accents and punctuation are still ignored, and official alternate names are accepted (see 2.3).</td><td><span class="pill ok">decided</span></td></tr>
+    <tr><td>Population filter</td><td>A dropdown. The default is "All countries" (no minimum).</td><td><span class="pill ok">decided</span></td></tr>
+    <tr><td>Countries on two continents</td><td>Counted under both (e.g. Russia appears in Europe and in Asia).</td><td><span class="pill ok">decided</span></td></tr>
+    <tr><td>Map accuracy</td><td>Real country borders (Natural Earth data). The map mockups below now draw the real data.</td><td><span class="pill ok">decided</span></td></tr>
+    <tr><td>Hosting</td><td>GitHub Pages, from the <code>main</code> branch</td><td><span class="pill ok">decided</span></td></tr>
+    <tr><td>Map modes in v1?</td><td>Recommendation: yes, built last (see <a href="#maps">section 3</a>)</td><td><span class="pill">needs your OK</span></td></tr>
+  </table></div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section class="doc" id="features">
+  <h2>2. Features</h2>
+
+  <h3>Core loop</h3>
+  <p><b>Setup</b> → <b>Round 1</b> (every country in the set, shuffled) → <b>Round summary</b> → <b>Round 2</b> (only the misses, reshuffled) → … → a round with <b>zero misses</b> → <b>Final results</b>.</p>
+
+  <h3>2.1 Quiz types</h3>
+  <div class="tablewrap"><table class="spec">
+    <tr><th>Type</th><th>Prompt</th><th>Answer</th></tr>
+    <tr><td>Flag → Country</td><td>"Whose flag is this?" + a flag</td><td>Country name</td></tr>
+    <tr><td>Country → Flag</td><td>A country name</td><td>Pick the flag (multiple choice only)</td></tr>
+    <tr><td>Country → Capital</td><td>"The capital of …" + the country</td><td>Capital name</td></tr>
+    <tr><td>Capital → Country</td><td>A capital</td><td>Country name</td></tr>
+    <tr><td>Map: name it</td><td>A country highlighted on a real map</td><td>Country name</td></tr>
+    <tr><td>Map: find it</td><td>A country name</td><td>Tap it on the map, then Confirm</td></tr>
+  </table></div>
+
+  <h3>2.2 Filters (setup screen)</h3>
+  <ul>
+    <li><b>Continent</b>: pick any of Africa, Asia, Europe, North America, South America, Oceania, or "All". Countries on two continents count under <i>both</i>: Russia, Turkey, Kazakhstan, Azerbaijan, Georgia (Europe + Asia); Egypt (Africa + Asia). The list is fixed in the data, so it's easy to change.</li>
+    <li><b>Population</b>: a dropdown.
+      <div class="tablewrap" style="margin:6px 0"><table class="spec" style="max-width:420px">
+        <tr><th>Option</th><th>Approx. count (sovereign)</th></tr>
+        <tr><td><b>All countries</b> (default)</td><td>~197</td></tr>
+        <tr><td>1 million +</td><td>~160</td></tr>
+        <tr><td>5 million +</td><td>~125</td></tr>
+        <tr><td>10 million +</td><td>~95</td></tr>
+        <tr><td>25 million +</td><td>~55</td></tr>
+        <tr><td>50 million +</td><td>~30</td></tr>
+        <tr><td>100 million +</td><td>~15</td></tr>
+      </table></div>
+      Each option shows its live count for the current continents (e.g. "10 million + · 47").</li>
+    <li><b>Sovereign only</b>: on by default (UN members + Vatican, Palestine, Kosovo, Taiwan). Turn it off to add territories (Greenland, Puerto Rico, Hong Kong…).</li>
+    <li><b>Length</b>: 10 · 20 · All matching.</li>
+    <li>The Start button shows the number of matching countries and is disabled when there are none. Your last setup is remembered.</li>
+  </ul>
+
+  <h3>2.3 Answer modes</h3>
+  <div class="grid2">
+    <div class="card"><h4>Multiple choice</h4><ul>
+      <li>4 options. The wrong options come from the same continent, and lookalike flags get priority (Chad/Romania, Indonesia/Monaco).</li>
+      <li>The wrong options are re-picked on each retry round.</li>
+      <li>After you answer, the right answer is shown in green (yours in red if wrong) and the quiz moves on after ~1s.</li>
+      <li>On iPad with a keyboard, keys 1–4 pick an answer.</li>
+    </ul></div>
+    <div class="card"><h4>Typing: exact spelling</h4><ul>
+      <li><b>No typos accepted.</b> "Canbera" is marked wrong and the correct spelling is shown.</li>
+      <li>Not counted as typos: capital letters, accents and punctuation. "cote divoire" = Côte d'Ivoire, "sao tome and principe" = São Tomé and Príncipe.</li>
+      <li>Alternate names are accepted: USA / United States, Czechia / Czech Republic, Ivory Coast, Myanmar / Burma, Eswatini / Swaziland, East Timor / Timor-Leste.</li>
+      <li>No autocomplete. "Skip" counts as wrong and shows the answer.</li>
+      <li>The input stays above the on-screen keyboard.</li>
+    </ul></div>
+  </div>
+
+  <h3>2.4 Retry rounds</h3>
+  <ul>
+    <li>When a round ends, show the score, the time for that round, and each miss with what you answered.</li>
+    <li>"Revisit N missed" starts a round of only those, reshuffled. It repeats until a round has no misses.</li>
+    <li>Final results show: total time, each round's time, how many you got right first time, and the countries that took the most attempts.</li>
+    <li>"Give up" ends the quiz and reveals the remaining answers.</li>
+  </ul>
+
+  <h3>2.5 Timer</h3>
+  <ul>
+    <li>A stopwatch (m:ss) runs across all rounds. Each round's time is also recorded.</li>
+    <li>It pauses when you switch tabs or apps. The manual pause button covers the question while paused.</li>
+    <li>A personal best is saved for each exact setup (type + filters + mode), and the results screen says when you beat it.</li>
+  </ul>
+
+  <h3>2.6 Mobile &amp; iPad</h3>
+  <ul>
+    <li>Designed for phones first: tap targets of at least 44px, with main actions in the bottom half of the screen.</li>
+    <li>iPad landscape: a two-column layout (see the <a href="#design">iPad mockup</a>).</li>
+    <li>Respects safe areas (<code>env(safe-area-inset-*)</code>), works in portrait and landscape. Can be added to the home screen and works offline (PWA).</li>
+  </ul>
+</section>
+
+<!-- ================= MAPS ================= -->
+<section class="doc" id="maps">
+  <h2>3. Map accuracy &amp; when to build map modes</h2>
+  <h3>Accuracy</h3>
+  <p>Yes, the blobs in the first draft were just placeholders. The real app uses <b>Natural Earth</b> borders (the standard free map dataset), drawn in the browser with <code>d3-geo</code>. The map mockups below already draw that real data: Brazil, Kenya and their neighbours are their real shapes.</p>
+  <ul>
+    <li>Detail level: the 1:50m dataset (~750 KB, about 170 KB compressed). It's accurate enough to tell Belgium from the Netherlands and to show island chains.</li>
+    <li>The map zooms to the right continent for each question, with pinch-zoom and drag for a closer look.</li>
+    <li><b>Microstates</b> (Vatican, Monaco, San Marino, Liechtenstein, Singapore, Maldives, Pacific islands…) are too small to see or tap at continent zoom. They get a small ring marker that you can tap.</li>
+    <li>Disputed areas (Kashmir, Western Sahara, Crimea…) are drawn as Natural Earth draws them. A short note in the About page says so.</li>
+  </ul>
+
+  <h3>Decision 5 explained: map modes in v1 or v2?</h3>
+  <div class="callout">
+    <p><b>The question:</b> should the first release include the two map quizzes, or launch with flags and capitals only and add maps afterwards?</p>
+    <p><b>Why it matters:</b> flags and capitals are just text and pictures, quick to build. The map modes are about half of the total work, because they need the map data loaded, a projection that zooms to the right region, touch pinch-zoom and drag that doesn't fight the page scroll, working out which country a tap landed on, the microstate markers, and testing on real phones and iPads.</p>
+    <p><b>v1:</b> everything arrives together, and "country locations" (one of your three core topics) is there from day one. The first release takes longer.</p>
+    <p><b>v2:</b> you can use flags and capitals sooner. Location quizzes come later.</p>
+    <p><b>My recommendation:</b> include them in v1 but build them <i>last</i>. Flags and capitals become usable on the live site first, and maps are added before calling it done. Tell me if you'd rather ship without maps first.</p>
+  </div>
+</section>
+
+<!-- ================= DESIGN ================= -->
+<section class="doc" id="design">
+  <h2>4. Design: Atlas theme</h2>
+  <p>Aged paper, ink and red-brown seals. Fraunces serif typeface, small-caps labels, and progress drawn as a dotted route. Maps use a sea-green background, parchment land and thin ink borders.</p>
+  <div class="swatches" title="paper, ink, vermilion, card, sea, land, correct"><span style="background:#f3e9d2"></span><span style="background:#3b2f22"></span><span style="background:#a4452c"></span><span style="background:#fffaf0"></span><span style="background:#c9d8d0"></span><span style="background:#e6d3a8"></span><span style="background:#5b7a4a"></span></div>
+  <p class="muted" style="font-size:14px">Paper #f3e9d2 · Ink #3b2f22 · Vermilion #a4452c (accent / wrong) · Card #fffaf0 · Sea #c9d8d0 · Land #e6d3a8 · Moss #5b7a4a (correct)</p>
+
+  <h3>Setup &amp; questions</h3>
+  <div class="shots">
+    <figure class="shot"><div class="phone"><div class="screen t-atlas">
+      <h1>The Atlas Quiz</h1>
+      <div class="sub">flags · capitals · places</div>
+      <div class="lbl">subject</div>
+      <div class="tiles"><div class="tile on"><b>⚑</b>Flags</div><div class="tile"><b>⌂</b>Capitals</div><div class="tile"><b>◎</b>Map</div></div>
+      <div class="dirsel"><span>Flag → Country</span><span>▾</span></div>
+      <div class="lbl">regions</div>
+      <div class="chips"><span class="chip">All</span><span class="chip on">Europe</span><span class="chip on">Africa</span><span class="chip">Asia</span><span class="chip">N. America</span><span class="chip">S. America</span><span class="chip">Oceania</span></div>
+      <div class="lbl">population</div>
+      <div class="select"><span>10 million +</span></div>
+      <div class="lbl">answer by</div>
+      <div class="seg"><span class="on">Choosing</span><span>Writing</span></div>
+      <div class="btn">Begin · 47 countries</div>
+    </div></div><figcaption><b>Setup.</b> Subject tiles with a direction dropdown under them, region chips, a population dropdown, answer mode.</figcaption></figure>
+
+    <figure class="shot"><div class="phone"><div class="screen t-atlas">
+      <h1>The Atlas Quiz</h1>
+      <div class="sub">flags · capitals · places</div>
+      <div class="lbl">subject</div>
+      <div class="tiles"><div class="tile on"><b>⚑</b>Flags</div><div class="tile"><b>⌂</b>Capitals</div><div class="tile"><b>◎</b>Map</div></div>
+      <div class="dirsel"><span>Flag → Country</span><span>▾</span></div>
+      <div class="lbl">regions</div>
+      <div class="chips"><span class="chip">All</span><span class="chip on">Europe</span><span class="chip on">Africa</span><span class="chip">Asia</span><span class="chip">N. America</span><span class="chip">S. America</span><span class="chip">Oceania</span></div>
+      <div class="lbl">population</div>
+      <div class="select open" style="position:relative;z-index:3"><span>10 million +</span></div>
+      <div class="scrim"></div>
+      <div class="menu" style="top:206px">
+        <div><span>All countries</span><small>107</small></div>
+        <div><span>1 million +</span><small>89</small></div>
+        <div><span>5 million +</span><small>68</small></div>
+        <div class="on"><span>10 million +</span><small>47</small></div>
+        <div><span>25 million +</span><small>22</small></div>
+        <div><span>50 million +</span><small>11</small></div>
+        <div><span>100 million +</span><small>5</small></div>
+      </div>
+      <div class="btn">Begin · 47 countries</div>
+    </div></div><figcaption><b>Population dropdown open.</b> "All countries" is the default and the widest option. Each option shows how many countries match the regions you picked. (A native iOS picker would also work.)</figcaption></figure>
+
+    <figure class="shot"><div class="phone"><div class="screen t-atlas">
+      <div class="bar"><span>plate 7 of 20</span><span>⏱ 1:24</span></div>
+      <div class="route"><b style="width:33%"></b><i style="left:33%"></i></div>
+      <div class="flagframe"><span class="emoji-flag">🇵🇪</span></div>
+      <div class="q">Whose flag is this?</div>
+      <div class="opts"><div class="opt">Bolivia</div><div class="opt">Peru</div><div class="opt">Ecuador</div><div class="opt">Colombia</div></div>
+    </div></div><figcaption><b>Flag question.</b> "Whose flag is this?" with 2×2 options. Wrong options come from the same continent.</figcaption></figure>
+
+    <figure class="shot"><div class="phone"><div class="screen t-atlas">
+      <div class="bar"><span>plate 12 of 20</span><span>⏱ 2:51</span></div>
+      <div class="route"><b style="width:58%"></b><i style="left:58%"></i></div>
+      <div class="q" style="margin-top:18px">The capital of<br><b style="font-size:30px;font-style:normal">Australia</b></div>
+      <div class="input">Canb<span class="caret"></span></div>
+      <div class="hint">Exact spelling · accents optional · return to submit</div>
+      <div class="kbd"><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span><span>⏎</span></div>
+    </div></div><figcaption><b>Typing (capital).</b> One large line that stays above the keyboard. No autocomplete.</figcaption></figure>
+
+    <figure class="shot"><div class="phone"><div class="screen t-atlas">
+      <div class="bar"><span>plate 9 of 20</span><span>⏱ 1:58</span></div>
+      <div class="route"><b style="width:43%"></b><i style="left:43%"></i></div>
+      <div class="ask">which country is shaded?</div>
+      <div class="mapframe"><span class="compass">✦ n</span>
+        <svg data-map viewBox="0 0 246 250" data-bounds="-84,13,-33,-56" data-hl="076"><text x="123" y="125" text-anchor="middle" font-size="11" font-family="Inter" fill="#3b2f22">loading real map…</text></svg>
+        <div class="zoom"><span>+</span><span>−</span></div></div>
+      <div class="opts" style="margin-top:10px"><div class="opt">Argentina</div><div class="opt">Brazil</div><div class="opt">Bolivia</div><div class="opt">Paraguay</div></div>
+    </div></div><figcaption><b>Map: name it.</b> Real borders, zoomed to the continent, with the target shaded red-brown. Answer by choosing or by writing.</figcaption></figure>
+
+    <figure class="shot"><div class="phone"><div class="screen t-atlas">
+      <div class="bar"><span>plate 4 of 20</span><span>⏱ 0:41</span></div>
+      <div class="route"><b style="width:18%"></b><i style="left:18%"></i></div>
+      <div class="ask">tap to locate<b>Kenya</b></div>
+      <div class="mapframe"><span class="compass">✦ n</span>
+        <svg data-map viewBox="0 0 246 330" data-bounds="-18,30,52,-35" data-pin="37.9,0.2" data-rings="1"><text x="123" y="165" text-anchor="middle" font-size="11" font-family="Inter" fill="#3b2f22">loading real map…</text></svg>
+        <div class="zoom"><span>+</span><span>−</span></div></div>
+      <div class="btn" style="margin-top:10px">Confirm</div>
+    </div></div><figcaption><b>Map: find it.</b> Tap to drop a pin, pinch to zoom, then Confirm. Microstates get tappable rings (Seychelles, Comoros, Mauritius, São Tomé, Cape Verde shown).</figcaption></figure>
+  </div>
+
+  <h3>Feedback &amp; results</h3>
+  <div class="shots">
+    <figure class="shot"><div class="phone"><div class="screen t-atlas">
+      <div class="bar"><span>plate 7 of 20</span><span>⏱ 1:27</span></div>
+      <div class="route"><b style="width:33%"></b><i style="left:33%"></i></div>
+      <div class="flagframe"><span class="emoji-flag">🇵🇪</span></div>
+      <div class="q">Whose flag is this?</div>
+      <div class="opts"><div class="opt no">Bolivia</div><div class="opt ok">Peru</div><div class="opt">Ecuador</div><div class="opt">Colombia</div></div>
+      <div class="hint" style="text-align:center;margin-top:12px">Peru will return in the next round.</div>
+    </div></div><figcaption><b>Wrong (choosing).</b> Your answer is struck through in red-brown, the right answer turns green. Moves on after about a second.</figcaption></figure>
+
+    <figure class="shot"><div class="phone"><div class="screen t-atlas">
+      <div class="bar"><span>plate 12 of 20</span><span>⏱ 2:55</span></div>
+      <div class="route"><b style="width:58%"></b><i style="left:58%"></i></div>
+      <div class="q" style="margin-top:18px">The capital of<br><b style="font-size:30px;font-style:normal">Australia</b></div>
+      <div class="input bad">Canbera</div>
+      <div class="note"><span style="font-variant:small-caps;letter-spacing:.08em">not quite. it's spelled</span><b>Canberra</b></div>
+      <div class="btn">Continue</div>
+    </div></div><figcaption><b>Wrong (writing), no typos allowed.</b> A near-miss spelling counts as wrong, and the correct spelling is shown.</figcaption></figure>
+
+    <figure class="shot"><div class="phone"><div class="screen t-atlas">
+      <div class="bar"><span>round i complete</span><span></span></div>
+      <div class="stamp"><b>17/20</b><span style="font-size:12px;font-variant:small-caps">in 3:42</span></div>
+      <div class="lbl">to be revisited</div>
+      <div class="missed">
+        <div><span class="emoji-flag" style="font-size:22px">🇧🇴</span> Bolivia <small>you said Peru</small></div>
+        <div><span class="emoji-flag" style="font-size:22px">🇹🇩</span> Chad <small>you said Romania</small></div>
+        <div><span class="emoji-flag" style="font-size:22px">🇸🇮</span> Slovenia <small>you said Slovakia</small></div>
+      </div>
+      <div class="btn">Revisit 3 missed →</div>
+      <div class="btn ghost">Give up &amp; finish</div>
+    </div></div><figcaption><b>Round summary.</b> Score as a seal stamp, each miss with what you answered, then the retry round.</figcaption></figure>
+
+    <figure class="shot"><div class="phone"><div class="screen t-atlas">
+      <div class="bar"><span>expedition complete</span><span></span></div>
+      <div class="bigtime">4:31</div>
+      <div class="best">✦ a new personal best ✦</div>
+      <div class="lbl">ledger</div>
+      <div class="ledger">
+        <div><span>Round i · 20 countries</span><span>17 ✓ · 3:42</span></div>
+        <div><span>Round ii · 3 countries</span><span>2 ✓ · 0:36</span></div>
+        <div><span>Round iii · 1 country</span><span>1 ✓ · 0:13</span></div>
+        <div class="tot"><span>Total</span><span>3 rounds · 4:31</span></div>
+      </div>
+      <div class="lbl">right first time</div>
+      <div style="font-size:22px;text-align:center">17 / 20 <span style="font-size:13px;font-style:italic">(85%)</span></div>
+      <div class="lbl">most stubborn</div>
+      <div style="font-size:14px">🇸🇮 Slovenia · 3 attempts</div>
+      <div class="btn">Another expedition</div>
+    </div></div><figcaption><b>Final results.</b> Total time, a list of rounds, accuracy first time, and the hardest country.</figcaption></figure>
+  </div>
+
+  <h3>iPad landscape</h3>
+  <div class="tabletwrap"><div class="tablet"><div class="screen t-atlas tab">
+    <div class="side">
+      <h1 style="font-size:24px;text-align:left">The Atlas Quiz</h1>
+      <div class="lbl">progress · round i</div>
+      <div style="font-size:22px">plate 11 <span style="font-size:14px">of 20</span></div>
+      <div class="route"><b style="width:55%"></b><i style="left:55%"></i></div>
+      <div class="lbl">time</div>
+      <div style="font-size:28px;font-weight:700">⏱ 2:10</div>
+      <div class="hint">best for this setup 3:12 · <u>pause</u></div>
+      <div class="lbl">to be revisited</div>
+      <div class="missed"><div><span class="emoji-flag" style="font-size:18px">🇹🇩</span> Chad</div></div>
+    </div>
+    <div class="main">
+      <div class="ask" style="text-align:left;margin:0">which country is shaded?</div>
+      <div class="mapframe"><span class="compass">✦ n</span>
+        <svg data-map viewBox="0 0 470 330" data-bounds="-92,14,-30,-56" data-hl="076"><text x="235" y="165" text-anchor="middle" font-size="11" font-family="Inter" fill="#3b2f22">loading real map…</text></svg>
+        <div class="zoom"><span>+</span><span>−</span></div></div>
+      <div class="opts"><div class="opt">1 · Argentina</div><div class="opt">2 · Brazil</div><div class="opt">3 · Bolivia</div><div class="opt">4 · Paraguay</div></div>
+    </div>
+  </div></div></div>
+  <p class="muted" style="font-size:14px">Flags appear as emoji in these mockups; the real app uses SVG flag files. Map mockups load real Natural Earth data, so this page needs an internet connection to show them.</p>
+</section>
+
+<!-- ================= TECH ================= -->
+<section class="doc" id="tech">
+  <h2>5. Tech approach</h2>
+  <div class="grid2">
+    <div class="card"><h4>Stack</h4><ul>
+      <li>Plain HTML + CSS + JavaScript modules. No build step, no framework.</li>
+      <li>Hosted on <b>GitHub Pages</b> from <code>main</code> (repo root): <a href="https://dariusparvin.github.io/geo-quiz/">dariusparvin.github.io/geo-quiz</a></li>
+      <li>Pushing to <code>main</code> deploys the site</li>
+    </ul></div>
+    <div class="card"><h4>Data (bundled in the repo, works offline)</h4><ul>
+      <li>Country facts: a one-off snapshot of the open <code>mledoze/countries</code> dataset, trimmed into a single <code>countries.json</code></li>
+      <li>Flags: SVG files from <code>flag-icons</code> (MIT)</li>
+      <li>Map: Natural Earth via <code>world-atlas</code> 50m TopoJSON + <code>d3-geo</code></li>
+    </ul></div>
+  </div>
+  <h3>Country record</h3>
+<pre><code>{
+  "code": "RU",                       // ISO alpha-2, also the flag filename
+  "isoNumeric": "643",                // links to the map shape
+  "name": "Russia",
+  "altNames": ["Russian Federation"], // also accepted when typing
+  "capital": "Moscow",
+  "capitalAlt": [],
+  "continents": ["Europe", "Asia"],   // a list, so it can be counted under both
+  "population": 146000000,
+  "sovereign": true,
+  "microstate": false,                // true = draw a tappable ring on the map
+  "flagLookalikes": []
+}</code></pre>
+  <h3>Files</h3>
+<pre><code>index.html          the app (currently a placeholder)
+spec.html           this document
+css/app.css         Atlas theme
+js/main.js          screens &amp; state (setup → round → summary → results)
+js/quiz.js          builds questions, picks wrong options, manages retry rounds
+js/match.js         answer normalising + alternate names (exact spelling)
+js/map.js           d3-geo map, zoom, working out which country was tapped
+js/store.js         localStorage: last setup, best times
+data/countries.json
+data/countries-50m.json
+flags/*.svg
+manifest.webmanifest, sw.js   PWA / offline</code></pre>
+  <h3>Milestones</h3>
+  <ol>
+    <li><b>M1</b>: Flag &amp; capital quizzes (choosing), filters, retry rounds, timer, Atlas theme. Live on Pages.</li>
+    <li><b>M2</b>: Writing mode (exact spelling + alternate names), best times, final results screen</li>
+    <li><b>M3</b>: Map modes (name it / find it), real borders, pinch-zoom, microstate rings</li>
+    <li><b>M4</b>: Offline/PWA, iPad two-column polish</li>
+  </ol>
+</section>
+
+<!-- ================= EXTRAS ================= -->
+<section class="doc" id="extras">
+  <h2>6. Other quiz ideas for later</h2>
+  <div class="grid2">
+    <div class="card"><h4>🗺️ Country shapes</h4><p>Name the country from its outline alone. The real map data makes this nearly free once maps exist.</p></div>
+    <div class="card"><h4>🤝 Neighbours</h4><p>"Which of these borders Germany?" The answers can be worked out from the map data.</p></div>
+    <div class="card"><h4>💱 Currencies &amp; 🗣️ languages</h4><p>Same data source, same quiz engine.</p></div>
+    <div class="card"><h4>⚖️ Higher / lower</h4><p>"Which has more people: Nigeria or Brazil?"</p></div>
+    <div class="card"><h4>📍 Place the capital</h4><p>Drop a pin where a capital is; score by distance in km.</p></div>
+    <div class="card"><h4>📈 Weak spots</h4><p>Track which countries you miss most across sessions and offer a "practise my weak spots" quiz.</p></div>
+  </div>
+  <p style="margin-bottom:64px"></p>
+</section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+(async function () {
+  const svgs = document.querySelectorAll('svg[data-map]');
+  try {
+    if (!window.d3 || !window.topojson) throw new Error('libs');
+    const world = await d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json');
+    const countries = topojson.feature(world, world.objects.countries).features;
+    const borders = topojson.mesh(world, world.objects.countries, (a, b) => a !== b);
+    // microstate rings (sample: island nations around Africa)
+    const rings = [[55.5, -4.6], [43.9, -12.0], [57.6, -20.3], [6.7, 0.3], [-23.6, 15.1]];
+    svgs.forEach(svg => {
+      const [, , W, H] = svg.getAttribute('viewBox').split(' ').map(Number);
+      const [w, n, e, s] = svg.dataset.bounds.split(',').map(Number);
+      const proj = d3.geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]],
+        { type: 'MultiPoint', coordinates: [[w, n], [e, s], [w, s], [e, n]] });
+      const path = d3.geoPath(proj);
+      const g = d3.select(svg); g.selectAll('*').remove();
+      g.append('rect').attr('width', W).attr('height', H).attr('fill', '#c9d8d0');
+      g.append('path').datum(d3.geoGraticule10()).attr('d', path)
+        .attr('fill', 'none').attr('stroke', '#3b2f22').attr('stroke-opacity', .18).attr('stroke-width', .5).attr('stroke-dasharray', '2 3');
+      g.append('g').selectAll('path').data(countries).join('path').attr('d', path)
+        .attr('fill', d => svg.dataset.hl && d.id === svg.dataset.hl ? '#a4452c' : '#e6d3a8');
+      g.append('path').datum(borders).attr('d', path)
+        .attr('fill', 'none').attr('stroke', '#3b2f22').attr('stroke-width', .6).attr('stroke-linejoin', 'round');
+      g.append('g').selectAll('path').data(countries.filter(d => svg.dataset.hl && d.id === svg.dataset.hl)).join('path').attr('d', path)
+        .attr('fill', 'none').attr('stroke', '#3b2f22').attr('stroke-width', 1.4);
+      if (svg.dataset.rings) {
+        rings.forEach(ll => {
+          const [x, y] = proj(ll);
+          g.append('circle').attr('cx', x).attr('cy', y).attr('r', 5)
+            .attr('fill', 'none').attr('stroke', '#3b2f22').attr('stroke-width', 1).attr('stroke-dasharray', '2 1.5');
+        });
+      }
+      if (svg.dataset.pin) {
+        const [x, y] = proj(svg.dataset.pin.split(',').map(Number));
+        g.append('path').attr('d', `M${x},${y} l-6,-14 a6.5,6.5 0 1 1 12,0 z`)
+          .attr('fill', '#a4452c').attr('stroke', '#3b2f22').attr('stroke-width', 1);
+        g.append('circle').attr('cx', x).attr('cy', y - 16).attr('r', 2.2).attr('fill', '#fffaf0');
+      }
+    });
+  } catch (err) {
+    svgs.forEach(svg => {
+      const t = svg.querySelector('text');
+      if (t) t.textContent = 'Map preview needs an internet connection';
+    });
+  }
+})();
+</script>
+</body>
+</html>
