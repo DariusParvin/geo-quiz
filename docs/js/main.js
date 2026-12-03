@@ -15,7 +15,6 @@ const DEFAULT = { subject: 'flags', dir: 'flag-country', regions: [], minPop: 0,
 let cfg = sanitize({ ...DEFAULT, ...store.get('config', {}) });
 
 let S = null;          // current quiz session
-let autoTimer = null;  // pending auto-advance
 let paused = false;
 
 // ---------------------------------------------------------------- helpers
@@ -85,7 +84,6 @@ setInterval(() => {
 // ---------------------------------------------------------------- setup screen
 function renderSetup() {
   S = null;
-  clearTimeout(autoTimer);
   const base = basePool(COUNTRIES, cfg);
   const matching = base.filter(c => c.population >= cfg.minPop).length;
   const n = cfg.length ? Math.min(cfg.length, matching) : matching;
@@ -170,12 +168,11 @@ function newRound(codes) {
   S.inRound = true;
   paused = false;
   watch.reset();
-  watch.start();
   renderQuestion();
 }
 
 function renderQuestion() {
-  clearTimeout(autoTimer);
+  watch.start();
   const r = S.round, dir = S.cfg.dir;
   const c = BY.get(r.codes[r.i]);
   const choosing = S.cfg.mode === 'choice' && dir !== 'map-find';
@@ -284,28 +281,23 @@ function ringCodes() {
 function record(correct, given) {
   const q = S.q;
   q.answered = true;
+  watch.stop();
   S.attempts[q.c.code] = (S.attempts[q.c.code] || 0) + 1;
   S.round.results.push({ code: q.c.code, correct, given });
 }
 
-function feedback(html, needsContinue) {
+// After an answer the clock stops and a Next button waits, so reading the reveal is free.
+function feedback(html) {
   const fb = app.querySelector('#fb');
-  fb.innerHTML = html + (needsContinue ? '<button type="button" class="btn" id="cont">Continue</button>' : '');
-  if (needsContinue) {
-    const b = fb.querySelector('#cont');
-    b.onclick = next;
-    b.focus({ preventScroll: true });
-  }
-}
-
-function autoNext(ms) {
-  clearTimeout(autoTimer);
-  autoTimer = setTimeout(() => { if (!paused) next(); }, ms);
+  fb.innerHTML = html + '<button type="button" class="btn" id="cont">Next →</button>';
+  const b = fb.querySelector('#cont');
+  b.onclick = next;
+  b.focus({ preventScroll: true });
 }
 
 function onChoose(code) {
   const q = S.q, dir = S.cfg.dir;
-  if (q.answered) { next(); return; }   // tapping again skips the wait
+  if (q.answered) { next(); return; }   // tapping an option again also moves on
   const correct = code === q.c.code;
   const picked = BY.get(code);
   record(correct, dir === 'country-flag' ? `${picked.name}'s flag` : answerLabel(dir, picked));
@@ -319,11 +311,9 @@ function onChoose(code) {
   });
   if (correct) {
     feedback('<p class="good">Correct.</p>');
-    autoNext(1200);
   } else {
     const ans = dir === 'country-flag' ? `${q.c.name}'s flag is shown in green` : `It's ${esc(fullAnswer(dir, q.c))}`;
     feedback(`<p class="bad"><b>Not quite.</b> ${ans}. It will return next round.</p>`);
-    autoNext(2000);
   }
 }
 
@@ -337,11 +327,10 @@ function onType(value) {
   if (correct) {
     input.classList.add('ok');
     feedback(`<p class="good">Correct${dir === 'country-capital' && q.c.capital.length > 1 ? ` (${esc(fullAnswer(dir, q.c))})` : ''}.</p>${popLine(q.c)}`);
-    autoNext(1200);
   } else {
     if (value !== null) input.classList.add('bad');
     const lead = value === null ? 'the answer is' : 'not quite. the answer is';
-    feedback(`<div class="note"><span>${lead}</span><b>${esc(fullAnswer(dir, q.c))}</b></div>${popLine(q.c)}`, true);
+    feedback(`<div class="note"><span>${lead}</span><b>${esc(fullAnswer(dir, q.c))}</b></div>${popLine(q.c)}`);
   }
 }
 
@@ -370,16 +359,14 @@ function onConfirm() {
   if (correct) {
     b.remove();
     feedback(`<p class="good">Correct, that's ${esc(q.c.name)}.</p>${popLine(q.c)}`);
-    autoNext(1200);
   } else {
     b.remove();
     const where = hit.code ? `That's ${esc(tappedName)}.` : "That's not a country.";
-    feedback(`<p class="bad"><b>Not quite.</b> ${where} ${esc(q.c.name)} is shown in green.</p>${popLine(q.c)}`, true);
+    feedback(`<p class="bad"><b>Not quite.</b> ${where} ${esc(q.c.name)} is shown in green.</p>${popLine(q.c)}`);
   }
 }
 
 function next() {
-  clearTimeout(autoTimer);
   if (!S || !S.inRound) return;
   S.round.i++;
   if (S.round.i < S.round.codes.length) renderQuestion();
@@ -400,7 +387,6 @@ function endRound() {
 function pause() {
   if (!S || !S.inRound || paused) return;
   paused = true;
-  clearTimeout(autoTimer);
   watch.stop();
   const ov = app.querySelector('#pausedov');
   if (ov) ov.hidden = false;
@@ -408,10 +394,9 @@ function pause() {
 function resume() {
   if (!paused) return;
   paused = false;
-  watch.start();
+  if (!(S.q && S.q.answered)) watch.start();   // the clock stays stopped on a reveal
   const ov = app.querySelector('#pausedov');
   if (ov) ov.hidden = true;
-  if (S.q && S.q.answered) next();
 }
 
 // ---------------------------------------------------------------- results
