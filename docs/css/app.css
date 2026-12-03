@@ -63,6 +63,10 @@ h1 { font-style: italic; font-weight: 500; font-size: 32px; margin: 8px 0 0; tex
 .seg button + button { border-left: 1.5px solid var(--ink); }
 .seg button.on { background: var(--ink); color: var(--paper); }
 .seg.disabled { opacity: .5; }
+.poprow { display: flex; gap: 8px; align-items: stretch; }
+.poprow .seg { flex: 0 0 auto; }
+.poprow .seg button { padding: 9px 12px; }
+.poprow .select { flex: 1; margin-top: 0; min-width: 0; }
 
 .btn {
   display: block; width: 100%;

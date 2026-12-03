@@ -1,7 +1,16 @@
 // Pure quiz logic: filtering, sampling, multiple-choice options, labels.
 
 export const CONTINENTS = ['Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
-export const POP_STEPS = [0, 1e6, 5e6, 1e7, 2.5e7, 5e7, 1e8];
+// Population limits offered in the setup dropdown: "over X" or "under X".
+export const POP_STEPS = {
+  over: [0, 1e6, 5e6, 1e7, 2.5e7, 5e7, 1e8],
+  under: [1e5, 1e6, 5e6, 1e7, 2.5e7, 5e7, 1e8],
+};
+
+/** Does a country pass the population filter? */
+export function popOk(c, cfg) {
+  return cfg.popDir === 'under' ? c.population < cfg.popLimit : c.population >= cfg.popLimit;
+}
 
 export const DIRS = {
   flags: [['flag-country', 'Flag → Country'], ['country-flag', 'Country → Flag']],
@@ -33,7 +42,7 @@ export function basePool(countries, cfg) {
 }
 
 export function pool(countries, cfg) {
-  return basePool(countries, cfg).filter(c => c.population >= cfg.minPop);
+  return basePool(countries, cfg).filter(c => popOk(c, cfg));
 }
 
 export function shuffle(a) {
@@ -66,10 +75,15 @@ export function fullAnswer(dir, c) {
   return answerLabel(dir, c);
 }
 
-/** Lowest population a wrong option may have: the population step just below the filter. */
-export function optionFloor(minPop) {
-  const i = POP_STEPS.indexOf(minPop);
-  return i > 0 ? POP_STEPS[i - 1] : 0;
+/**
+ * Population range [lo, hi) that wrong options may come from: the filter's bracket plus the
+ * next one out. "Over 10 million" allows 5 million and up; "under 1 million" allows up to 5 million.
+ */
+export function optionRange(cfg) {
+  const steps = POP_STEPS.over.concat(POP_STEPS.under).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
+  const i = steps.indexOf(cfg.popLimit);
+  if (cfg.popDir === 'under') return [0, i >= 0 && i < steps.length - 1 ? steps[i + 1] : Infinity];
+  return [i > 0 ? steps[i - 1] : 0, Infinity];
 }
 
 /** Four options: the target plus three plausible wrong answers, shuffled. */
@@ -78,10 +92,10 @@ export function makeOptions(target, countries, cfg) {
   const look = new Set(LOOKALIKES.filter(g => g.includes(target.code)).flat());
   const all = countries.filter(c =>
     c.code !== target.code && (!cfg.sovereign || c.sovereign) && (!needsCapital(cfg.dir) || c.capital.length));
-  // With a population filter, wrong options come from the filter's bracket and the one below it,
-  // so a tiny country can't be ruled out just for being too small.
-  const floor = optionFloor(cfg.minPop);
-  const inRange = all.filter(c => c.population >= floor);
+  // With a population filter, wrong options stay near the filter's bracket, so an answer
+  // can't be ruled out just for being far too small (or too big) to be in the quiz.
+  const [lo, hi] = optionRange(cfg);
+  const inRange = all.filter(c => c.population >= lo && c.population < hi);
   const cands = inRange.length >= 3 ? inRange : all;
   const scored = cands.map(c => ({
     c,
@@ -105,6 +119,6 @@ export function makeOptions(target, countries, cfg) {
 
 /** Key for storing a personal best for an exact setup. */
 export function bestKey(cfg) {
-  return [cfg.dir, [...cfg.regions].sort().join('+') || 'all', cfg.minPop, cfg.sovereign ? 'sov' : 'any',
+  return [cfg.dir, [...cfg.regions].sort().join('+') || 'all', (cfg.popDir === 'under' ? 'under' : '') + cfg.popLimit, cfg.sovereign ? 'sov' : 'any',
     TAP_ONLY.has(cfg.dir) ? 'tap' : cfg.mode, cfg.length || 'all'].join('|');
 }

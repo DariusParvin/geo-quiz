@@ -1,6 +1,6 @@
 import {
   CONTINENTS, POP_STEPS, DIRS, TAP_ONLY, basePool, pool, sample, shuffle,
-  makeOptions, answerLabel, accepted, fullAnswer, bestKey,
+  makeOptions, answerLabel, accepted, fullAnswer, bestKey, popOk,
 } from './quiz.js';
 import { matches } from './match.js';
 import * as GeoMap from './map.js';
@@ -11,7 +11,7 @@ let COUNTRIES = [];
 const BY = new Map();
 let mapPromise = null;
 
-const DEFAULT = { subject: 'flags', dir: 'flag-country', regions: [], minPop: 0, sovereign: true, mode: 'choice', length: 20 };
+const DEFAULT = { subject: 'flags', dir: 'flag-country', regions: [], popDir: 'over', popLimit: 0, sovereign: true, mode: 'choice', length: 20 };
 let cfg = sanitize({ ...DEFAULT, ...store.get('config', {}) });
 
 let S = null;          // current quiz session
@@ -52,7 +52,10 @@ function sanitize(c) {
   if (!DIRS[c.subject].some(([v]) => v === c.dir)) c.dir = DIRS[c.subject][0][0];
   if (!Array.isArray(c.regions)) c.regions = [];
   c.regions = c.regions.filter(r => CONTINENTS.includes(r));
-  if (!POP_STEPS.includes(c.minPop)) c.minPop = 0;
+  if (c.popLimit === undefined && c.minPop !== undefined) c.popLimit = c.minPop;   // older saved config
+  delete c.minPop;
+  if (!POP_STEPS[c.popDir]) c.popDir = 'over';
+  if (!POP_STEPS[c.popDir].includes(c.popLimit)) c.popLimit = c.popDir === 'under' ? 1e6 : 0;
   if (![10, 20, 0].includes(c.length)) c.length = 20;
   if (!['choice', 'type'].includes(c.mode)) c.mode = 'choice';
   c.sovereign = c.sovereign !== false;
@@ -85,7 +88,7 @@ setInterval(() => {
 function renderSetup() {
   S = null;
   const base = basePool(COUNTRIES, cfg);
-  const matching = base.filter(c => c.population >= cfg.minPop).length;
+  const matching = base.filter(c => popOk(c, cfg)).length;
   const n = cfg.length ? Math.min(cfg.length, matching) : matching;
   const tapOnly = TAP_ONLY.has(cfg.dir);
   const best = store.getBest(bestKey(cfg));
@@ -110,8 +113,12 @@ function renderSetup() {
     </div>
 
     <div class="lbl">population</div>
-    <div class="select"><select id="pop" aria-label="Minimum population">${POP_STEPS.map(t =>
-      `<option value="${t}" ${t === cfg.minPop ? 'selected' : ''}>${t ? fmtPop(t) + ' +' : 'All countries'}  ·  ${base.filter(c => c.population >= t).length}</option>`).join('')}</select></div>
+    <div class="poprow">
+      <div class="seg">${seg('popdir', [['over', 'Over'], ['under', 'Under']], cfg.popDir)}</div>
+      <div class="select"><select id="pop" aria-label="Population limit">${POP_STEPS[cfg.popDir].map(t =>
+        `<option value="${t}" ${t === cfg.popLimit ? 'selected' : ''}>${t ? fmtPop(t) : 'All countries'}  ·  ${
+          base.filter(c => popOk(c, { popDir: cfg.popDir, popLimit: t })).length}</option>`).join('')}</select></div>
+    </div>
     <label class="check"><input type="checkbox" id="sov" ${cfg.sovereign ? 'checked' : ''}> <span>Sovereign countries only</span></label>
 
     <div class="lbl">answer by</div>
@@ -140,7 +147,8 @@ function renderSetup() {
     if (cfg.regions.length === CONTINENTS.length) cfg.regions = [];
     update();
   });
-  app.querySelector('#pop').onchange = e => { cfg.minPop = Number(e.target.value); update(); };
+  app.querySelectorAll('[data-popdir]').forEach(b => b.onclick = () => { cfg.popDir = b.dataset.popdir; sanitize(cfg); update(); });
+  app.querySelector('#pop').onchange = e => { cfg.popLimit = Number(e.target.value); update(); };
   app.querySelector('#sov').onchange = e => { cfg.sovereign = e.target.checked; update(); };
   app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { cfg.mode = b.dataset.mode; update(); });
   app.querySelectorAll('[data-length]').forEach(b => b.onclick = () => { cfg.length = Number(b.dataset.length); update(); });

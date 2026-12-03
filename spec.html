@@ -177,7 +177,7 @@ table.spec th { color: var(--muted); font-weight: 600; font-size: 12px; text-tra
     <tr><td>Flag question wording</td><td>"Whose flag is this?"</td><td><span class="pill ok">decided</span></td></tr>
     <tr><td>Retry rounds</td><td>At the end of each round, the next round is just the misses. Missed countries are not mixed back into the current round.</td><td><span class="pill ok">decided</span></td></tr>
     <tr><td>Typing</td><td>No typos allowed: the spelling must be exact. Case, accents and punctuation are still ignored, and official alternate names are accepted (see 2.3).</td><td><span class="pill ok">decided</span></td></tr>
-    <tr><td>Population filter</td><td>A dropdown. The default is "All countries" (no minimum).</td><td><span class="pill ok">decided</span></td></tr>
+    <tr><td>Population filter</td><td>Over / Under switch plus a dropdown. The default is Over · "All countries".</td><td><span class="pill ok">decided</span></td></tr>
     <tr><td>Countries on two continents</td><td>Counted under both (e.g. Russia appears in Europe and in Asia).</td><td><span class="pill ok">decided</span></td></tr>
     <tr><td>Map accuracy</td><td>Real country borders (Natural Earth data). The map mockups below now draw the real data.</td><td><span class="pill ok">decided</span></td></tr>
     <tr><td>Hosting</td><td>GitHub Pages. Pages serves only the <code>docs/</code> folder (the app) from <code>main</code>, so every push deploys it. The spec is not on the site.</td><td><span class="pill ok">decided</span></td></tr>
@@ -217,7 +217,9 @@ table.spec th { color: var(--muted); font-weight: 600; font-size: 12px; text-tra
         <tr><td>50 million +</td><td>~30</td></tr>
         <tr><td>100 million +</td><td>~15</td></tr>
       </table></div>
-      Each option shows its live count for the current continents (e.g. "10 million + · 47").</li>
+      Each option shows its live count for the current continents (e.g. "10 million · 47").<br>
+      An <b>Over / Under</b> switch sits in front of the dropdown. "Under" (limits 100,000 to 100 million) is the hard mode for small countries: "Under 1 million" is ~38 micro-states. Personal bests keep over and under apart.<br>
+      <b>Wrong options stay near the filter</b>: they come from the chosen bracket plus the next one out (over 10 million → 5 million and up; under 1 million → under 5 million), so an answer can't be ruled out for being far too small or too big.</li>
     <li><b>Sovereign only</b>: on by default (UN members + Vatican, Palestine, Kosovo, Taiwan). Turn it off to add territories (Greenland, Puerto Rico, Hong Kong…).</li>
     <li><b>Length</b>: 10 · 20 · All matching.</li>
     <li>The Start button shows the number of matching countries and is disabled when there are none. Your last setup is remembered.</li>
