@@ -192,3 +192,45 @@ svg.map.tappable { cursor: crosshair; }
   .mapframe.tall { width: min(100%, 66vh); }
   .flagframe img { width: min(36vw, 340px); }
 }
+
+/* ---------- leaderboard: final screen ---------- */
+.toboard { display: block; text-align: center; margin-top: 12px; font-size: 15px; font-style: italic; color: var(--ink); }
+.savebox { display: flex; gap: 8px; align-items: stretch; }
+.savebox[hidden] { display: none; }
+.savebox input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 10px 12px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--card); color: var(--ink); }
+.savebox .btn { width: auto; margin-top: 0; padding: 10px 16px; font-size: 16px; }
+.board { font-size: 15px; margin-top: 6px; }
+.board > div { display: flex; gap: 10px; align-items: baseline; padding: 6px 4px; border-bottom: 1px dotted rgba(59,47,34,.4); }
+.board > div b { width: 2.2em; font-variant-numeric: tabular-nums; }
+.board > div span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board > div small { font-size: 14px; font-variant-numeric: tabular-nums; }
+.board .mine { background: var(--card); color: var(--red); font-weight: 700; }
+.board .gap { justify-content: center; border: 0; opacity: .6; }
+.board .placed { text-align: center; margin: 4px 0 8px; font-style: italic; }
+
+/* ---------- leaderboard page ---------- */
+.back { font-size: 14px; color: var(--ink); align-self: flex-start; }
+.onesetup { margin-top: 10px; padding: 8px 10px; background: var(--card); border: 1px solid var(--faint); border-left: 3px solid var(--red); font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; }
+.filters { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.filters .select { margin-top: 0; }
+.frow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.filters input[type=search] { font: inherit; font-size: 16px; padding: 10px 12px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--card); color: var(--ink); width: 100%; -webkit-appearance: none; appearance: none; }
+.sortnote { text-align: center; margin: 8px 0 4px; }
+.center { text-align: center; margin-top: 24px; }
+.records { margin-top: 4px; }
+.rec { display: flex; gap: 10px; align-items: center; padding: 9px 2px; border-bottom: 1px dotted rgba(59,47,34,.4); }
+.rec .rk { width: 1.8em; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.rec .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rec .nm { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec .what { font-size: 12px; opacity: .75; line-height: 1.3; }
+.rec .res { flex: none; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.rec .res span { font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rec .res i { font-size: 12px; opacity: .75; }
+.rec .res small { font-size: 12px; opacity: .65; font-style: italic; white-space: nowrap; }
+@media (min-width: 900px) and (orientation: landscape) {
+  .boardpage { max-width: 720px; width: 100%; margin: 0 auto; }
+  .filters { flex-direction: row; flex-wrap: wrap; }
+  .filters .seg { flex: 0 0 200px; }
+  .frow { flex: 1; }
+  .filters input[type=search] { flex: 1 0 100%; }
+}

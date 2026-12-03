@@ -5,6 +5,8 @@ import {
 import { matches } from './match.js';
 import * as GeoMap from './map.js';
 import * as store from './store.js';
+import * as db from './db.js';
+import { esc, fmt, fmtPop, SHORT } from './format.js';
 
 const app = document.getElementById('app');
 let COUNTRIES = [];
@@ -18,19 +20,8 @@ let S = null;          // current quiz session
 let paused = false;
 
 // ---------------------------------------------------------------- helpers
-const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const flagSrc = code => `flags/${code.toLowerCase()}.svg`;
 const SUBJECTS = [['flags', '⚑', 'Flags'], ['capitals', '⌂', 'Capitals'], ['map', '◎', 'Map']];
-const SHORT = { 'North America': 'N. America', 'South America': 'S. America' };
-
-function fmt(ms) {
-  const s = Math.floor(ms / 1000);
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-  return (h ? `${h}:${String(m).padStart(2, '0')}` : m) + ':' + String(r).padStart(2, '0');
-}
-function fmtPop(n) {
-  return n >= 1e6 ? `${n / 1e6} million` : n.toLocaleString();
-}
 /** Rounded population for reveals: "1.43 billion", "47.3 million", "523,000", "800". */
 function fmtPeople(n) {
   if (n >= 1e9) return `${+(n / 1e9).toPrecision(3)} billion`;
@@ -132,6 +123,7 @@ function renderSetup() {
     ${best ? `<div class="best">best for this setup · ${fmt(best)}</div>` : ''}
     <button type="button" class="btn" id="go" ${n ? '' : 'disabled'}>${
       !n ? 'No countries match' : n < matching ? `Begin · ${n} of ${matching} countries` : `Begin · ${n} ${n === 1 ? 'country' : 'countries'}`}</button>
+    <a class="toboard" href="leaderboard.html">View the leaderboard →</a>
   </section>`;
 
   app.querySelectorAll('[data-subject]').forEach(b => b.onclick = () => {
@@ -459,12 +451,88 @@ function renderFinal() {
     ${stubborn.length ? `<div class="lbl">most stubborn</div><div class="missed">${stubborn.map(([code, n]) =>
       `<div><img class="thumb" src="${flagSrc(code)}" alt=""> <span>${esc(BY.get(code).name)}</span><small>${n} attempts</small></div>`).join('')}</div>` : ''}
     ${S.gaveUp ? `<div class="lbl">still to learn</div><div class="missed">${S.remaining.map(m => missRow(m, false)).join('')}</div>` : ''}
+    ${S.gaveUp ? '' : `<div class="lbl">leaderboard · this setup</div>
+    <form class="savebox" id="savebox" autocomplete="off">
+      <input id="nick" type="text" maxlength="20" placeholder="Your name" aria-label="Your name" value="${esc(store.get('nickname', ''))}"
+        autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+      <button type="submit" class="btn">Save score</button>
+    </form>
+    <div class="board" id="board" aria-live="polite"><p class="hint">Loading…</p></div>`}
+    <a class="toboard" href="leaderboard.html${S.gaveUp ? '' : '?setup=' + encodeURIComponent(bestKey(S.cfg))}">${
+      S.gaveUp ? 'View the leaderboard' : 'All records for this setup'} →</a>
     <div class="grow"></div>
     <button type="button" class="btn" id="again">Another expedition</button>
     <button type="button" class="btn ghost" id="setup">Change setup</button>
   </section>`;
   app.querySelector('#again').onclick = () => start();
   app.querySelector('#setup').onclick = renderSetup;
+  if (!S.gaveUp) setupLeaderboard();
+}
+
+// ---------------------------------------------------------------- leaderboard (Supabase)
+/** The finished run as a row for the scores table. */
+function scoreRow() {
+  const c = S.cfg, first = S.rounds[0];
+  return {
+    quiz: c.dir,
+    answer: TAP_ONLY.has(c.dir) ? 'tap' : c.mode,
+    regions: [...c.regions].sort().join('+') || 'all',
+    pop_dir: c.popDir,
+    pop_limit: c.popLimit,
+    sovereign: c.sovereign,
+    length: c.length,
+    setup: bestKey(c),
+    total: first.codes.length,
+    correct: first.results.filter(x => x.correct).length,
+    rounds: S.rounds.length,
+    time_ms: Math.floor(S.total),   // floor, like the stopwatch display
+  };
+}
+
+function boardRowHTML(r, rank, mine) {
+  return `<div class="${mine ? 'mine' : ''}"><b>${rank}</b><span>${esc(r.nickname)}</span>
+    <small>${r.correct}/${r.total} · ${fmt(r.time_ms)}</small></div>`;
+}
+
+function setupLeaderboard() {
+  const sess = S, row = scoreRow();
+  const form = app.querySelector('#savebox'), board = app.querySelector('#board');
+  const unavailable = () => {
+    if (S !== sess) return;
+    form.hidden = true;
+    board.innerHTML = '<p class="hint">The leaderboard is unavailable right now. Your personal best is still saved on this device.</p>';
+  };
+
+  async function show(saved) {
+    const [top, place] = await Promise.all([db.topForSetup(row.setup, 5), saved ? db.rankOf(saved) : null]);
+    if (S !== sess) return;   // the player already moved on
+    let html = top.length ? top.map((r, i) => boardRowHTML(r, i + 1, saved && r.id === saved.id)).join('')
+      : '<p class="hint">No scores for this setup yet. Be the first.</p>';
+    if (saved && !top.some(r => r.id === saved.id)) html += `<div class="gap">⋯</div>${boardRowHTML(saved, place.rank, true)}`;
+    if (place) html = `<p class="placed">You're <b>#${place.rank}</b> of ${place.of} for this setup.</p>` + html;
+    board.innerHTML = html;
+  }
+
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const input = form.querySelector('#nick'), btn = form.querySelector('button');
+    const nickname = input.value.trim().replace(/\s+/g, ' ');
+    if (!nickname) { input.focus(); return; }
+    store.set('nickname', nickname);
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    try {
+      const saved = await db.saveScore({ nickname, ...row });
+      form.hidden = true;
+      await show(saved);
+    } catch (err) {
+      console.error(err);
+      btn.disabled = false;
+      btn.textContent = 'Try again';
+    }
+  };
+
+  show(null).catch(err => { console.error(err); unavailable(); });
 }
 
 function showError(e) {
