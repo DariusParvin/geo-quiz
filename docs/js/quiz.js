@@ -66,12 +66,23 @@ export function fullAnswer(dir, c) {
   return answerLabel(dir, c);
 }
 
+/** Lowest population a wrong option may have: the population step just below the filter. */
+export function optionFloor(minPop) {
+  const i = POP_STEPS.indexOf(minPop);
+  return i > 0 ? POP_STEPS[i - 1] : 0;
+}
+
 /** Four options: the target plus three plausible wrong answers, shuffled. */
 export function makeOptions(target, countries, cfg) {
   const flagType = cfg.dir === 'flag-country' || cfg.dir === 'country-flag';
   const look = new Set(LOOKALIKES.filter(g => g.includes(target.code)).flat());
-  const cands = countries.filter(c =>
+  const all = countries.filter(c =>
     c.code !== target.code && (!cfg.sovereign || c.sovereign) && (!needsCapital(cfg.dir) || c.capital.length));
+  // With a population filter, wrong options come from the filter's bracket and the one below it,
+  // so a tiny country can't be ruled out just for being too small.
+  const floor = optionFloor(cfg.minPop);
+  const inRange = all.filter(c => c.population >= floor);
+  const cands = inRange.length >= 3 ? inRange : all;
   const scored = cands.map(c => ({
     c,
     s: (flagType && look.has(c.code) ? 4 : 0) +

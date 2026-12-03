@@ -124,6 +124,8 @@ h1 { font-style: italic; font-weight: 500; font-size: 32px; margin: 8px 0 0; tex
 .feedback p { margin: 0; text-align: center; font-size: 15px; }
 .feedback .good { color: var(--moss); font-style: italic; font-size: 17px; }
 .feedback .bad { color: var(--red); }
+.feedback .pop { margin-top: 6px; font-size: 13px; color: var(--ink); opacity: .75; font-variant: small-caps; letter-spacing: .04em; }
+.opt .popc { display: inline-block; width: 100%; margin-top: 4px; font-size: 12px; line-height: 1.2; opacity: .85; font-variant: small-caps; letter-spacing: .03em; text-decoration: none; }
 .note { background: var(--card); border: 1px solid var(--faint); border-left: 3px solid var(--red); padding: 10px 12px; font-size: 13px; font-variant: small-caps; letter-spacing: .06em; }
 .note b { display: block; font-size: 22px; font-variant: normal; letter-spacing: 0; }
 

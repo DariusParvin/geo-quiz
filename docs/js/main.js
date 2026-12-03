@@ -32,6 +32,16 @@ function fmt(ms) {
 function fmtPop(n) {
   return n >= 1e6 ? `${n / 1e6} million` : n.toLocaleString();
 }
+/** Rounded population for reveals: "1.43 billion", "47.3 million", "523,000", "800". */
+function fmtPeople(n) {
+  if (n >= 1e9) return `${+(n / 1e9).toPrecision(3)} billion`;
+  if (n >= 1e6) return `${+(n / 1e6).toPrecision(3)} million`;
+  if (n >= 1e4) return (Math.round(n / 1000) * 1000).toLocaleString();
+  return n.toLocaleString();
+}
+function popLine(c) {
+  return `<p class="pop">${esc(c.name)} · population ${fmtPeople(c.population)}</p>`;
+}
 function roman(n) {
   const t = [[10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
   let out = '';
@@ -303,10 +313,13 @@ function onChoose(code) {
     if (b.dataset.opt === q.c.code) b.classList.add('ok');
     else if (b.dataset.opt === code) b.classList.add('no');
     else b.classList.add('dim');
+    const o = BY.get(b.dataset.opt);
+    const who = dir === 'country-flag' || dir === 'country-capital' ? `${esc(o.name)} · ` : '';
+    b.insertAdjacentHTML('beforeend', `<span class="popc">${who}${fmtPeople(o.population)}</span>`);
   });
   if (correct) {
     feedback('<p class="good">Correct.</p>');
-    autoNext(800);
+    autoNext(1200);
   } else {
     const ans = dir === 'country-flag' ? `${q.c.name}'s flag is shown in green` : `It's ${esc(fullAnswer(dir, q.c))}`;
     feedback(`<p class="bad"><b>Not quite.</b> ${ans}. It will return next round.</p>`);
@@ -323,12 +336,12 @@ function onType(value) {
   input.readOnly = true;
   if (correct) {
     input.classList.add('ok');
-    feedback(`<p class="good">Correct${dir === 'country-capital' && q.c.capital.length > 1 ? ` (${esc(fullAnswer(dir, q.c))})` : ''}.</p>`);
-    autoNext(800);
+    feedback(`<p class="good">Correct${dir === 'country-capital' && q.c.capital.length > 1 ? ` (${esc(fullAnswer(dir, q.c))})` : ''}.</p>${popLine(q.c)}`);
+    autoNext(1200);
   } else {
     if (value !== null) input.classList.add('bad');
     const lead = value === null ? 'the answer is' : 'not quite. the answer is';
-    feedback(`<div class="note"><span>${lead}</span><b>${esc(fullAnswer(dir, q.c))}</b></div>`, true);
+    feedback(`<div class="note"><span>${lead}</span><b>${esc(fullAnswer(dir, q.c))}</b></div>${popLine(q.c)}`, true);
   }
 }
 
@@ -356,12 +369,12 @@ function onConfirm() {
   const b = app.querySelector('#confirm');
   if (correct) {
     b.remove();
-    feedback(`<p class="good">Correct, that's ${esc(q.c.name)}.</p>`);
+    feedback(`<p class="good">Correct, that's ${esc(q.c.name)}.</p>${popLine(q.c)}`);
     autoNext(1200);
   } else {
     b.remove();
     const where = hit.code ? `That's ${esc(tappedName)}.` : "That's not a country.";
-    feedback(`<p class="bad"><b>Not quite.</b> ${where} ${esc(q.c.name)} is shown in green.</p>`, true);
+    feedback(`<p class="bad"><b>Not quite.</b> ${where} ${esc(q.c.name)} is shown in green.</p>${popLine(q.c)}`, true);
   }
 }
 
