@@ -7,8 +7,19 @@ export const POP_STEPS = {
   under: [1e5, 1e6, 5e6, 1e7, 2.5e7, 5e7, 1e8],
 };
 
-/** Does a country pass the population filter? */
+// Timed mode: flag → country against the clock, with sovereign countries split into
+// three population tiers. Wrong options come from the same tier.
+export const TIMED_MS = 60000;
+export const LEVELS = {
+  easy:   { label: 'Easy',   range: [2e7, Infinity], blurb: n => `the ${n} most populous countries · over 20 million` },
+  medium: { label: 'Medium', range: [3e6, 2e7],      blurb: n => `${n} mid-sized countries · 3 to 20 million` },
+  hard:   { label: 'Hard',   range: [0, 3e6],        blurb: n => `the ${n} smallest countries · under 3 million` },
+};
+export const timedKey = level => `timed|flag-country|${level}`;
+
+/** Does a country pass the population filter? (A timed level sets popRange instead.) */
 export function popOk(c, cfg) {
+  if (cfg.popRange) return c.population >= cfg.popRange[0] && c.population < cfg.popRange[1];
   return cfg.popDir === 'under' ? c.population < cfg.popLimit : c.population >= cfg.popLimit;
 }
 
@@ -80,6 +91,7 @@ export function fullAnswer(dir, c) {
  * next one out. "Over 10 million" allows 5 million and up; "under 1 million" allows up to 5 million.
  */
 export function optionRange(cfg) {
+  if (cfg.popRange) return cfg.popRange;
   const steps = POP_STEPS.over.concat(POP_STEPS.under).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
   const i = steps.indexOf(cfg.popLimit);
   if (cfg.popDir === 'under') return [0, i >= 0 && i < steps.length - 1 ? steps[i + 1] : Infinity];

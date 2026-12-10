@@ -1,5 +1,5 @@
 // Text formatting shared by the quiz and the leaderboard page.
-import { DIRS } from './quiz.js';
+import { DIRS, LEVELS } from './quiz.js';
 
 export const esc = s => String(s).replace(/[&<>"']/g, ch =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -41,6 +41,7 @@ export const answerModeLabel = a => ANSWER_LABEL[a] || a;
 
 /** One line describing a saved run's setup: "Europe · over 10 million · choosing · 10 questions". */
 export function setupDetails(row) {
+  if (row.mode === 'timed') return `timed · 1 minute · ${LEVELS[row.level] ? LEVELS[row.level].label : row.level}`;
   const regions = row.regions === 'all' ? 'all regions' : row.regions.split('+').map(r => SHORT[r] || r).join(', ');
   const pop = row.pop_dir === 'over' && !row.pop_limit ? null : `${row.pop_dir} ${fmtPop(row.pop_limit)}`;
   return [regions, pop, row.sovereign ? null : 'incl. territories', answerModeLabel(row.answer),

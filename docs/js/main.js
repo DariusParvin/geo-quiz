@@ -1,6 +1,6 @@
 import {
   CONTINENTS, POP_STEPS, DIRS, TAP_ONLY, basePool, pool, sample, shuffle,
-  makeOptions, answerLabel, accepted, fullAnswer, bestKey, popOk,
+  makeOptions, answerLabel, accepted, fullAnswer, bestKey, popOk, TIMED_MS, LEVELS, timedKey,
 } from './quiz.js';
 import { matches } from './match.js';
 import * as GeoMap from './map.js';
@@ -16,8 +16,12 @@ let mapPromise = null;
 const DEFAULT = { subject: 'flags', dir: 'flag-country', regions: [], popDir: 'over', popLimit: 0, sovereign: true, mode: 'choice', length: 20 };
 let cfg = sanitize({ ...DEFAULT, ...store.get('config', {}) });
 
+let level = LEVELS[store.get('level')] ? store.get('level') : 'easy';   // timed mode difficulty
+
 let S = null;          // current quiz session
 let paused = false;
+const REVEAL_MS = 2000;   // timed mode: how long an answer stays on screen
+let revealTimer = null;
 
 // ---------------------------------------------------------------- helpers
 const flagSrc = code => `flags/${code.toLowerCase()}.svg`;
@@ -69,15 +73,74 @@ const watch = {
 };
 const totalMs = () => (S ? S.total : 0) + watch.ms;
 
+// Timed mode counts down; the clock only runs while a question waits for an answer.
+const timeLeft = () => Math.max(0, TIMED_MS - watch.ms);
+const countdown = () => fmt(Math.ceil(timeLeft() / 1000) * 1000);
+const clockText = () => '⏱ ' + (S.timed ? countdown() : fmt(totalMs()));
+
 setInterval(() => {
   if (!S || !S.inRound) return;
-  const t = fmt(totalMs());
-  document.querySelectorAll('.timer').forEach(el => { el.textContent = '⏱ ' + t; });
-}, 250);
+  const t = clockText();
+  document.querySelectorAll('.timer').forEach(el => {
+    el.textContent = t;
+    if (S.timed) el.classList.toggle('low', timeLeft() <= 10000);
+  });
+  if (!S.timed) return;
+  const pct = Math.min(100, watch.ms / TIMED_MS * 100);
+  app.querySelectorAll('.route b').forEach(el => { el.style.width = pct + '%'; });
+  app.querySelectorAll('.route i').forEach(el => { el.style.left = pct + '%'; });
+  if (!timeLeft() && !paused && S.q && !S.q.answered) endTimed();
+}, 100);
 
-// ---------------------------------------------------------------- setup screen
-function renderSetup() {
+/** Leave any quiz in progress. */
+function stopSession() {
+  clearTimeout(revealTimer);
+  watch.stop();
+  watch.reset();
   S = null;
+  paused = false;
+}
+
+// The landing page is the timed quiz; the full setup screen lives at #custom.
+function home() {
+  stopSession();
+  if (location.hash === '#custom') renderSetup();
+  else renderHome();
+}
+window.addEventListener('hashchange', home);
+
+const timedPool = lv => pool(COUNTRIES, { regions: [], sovereign: true, dir: 'flag-country', popRange: LEVELS[lv].range });
+
+// ---------------------------------------------------------------- landing screen (timed)
+function renderHome() {
+  const bests = store.get('timedBest', {});
+  app.innerHTML = `
+  <section class="setup home">
+    <h1>The Atlas Quiz</h1>
+    <div class="sub">name the flag · one minute</div>
+    <div class="grow"></div>
+    <div class="lbl">difficulty</div>
+    <div class="levels">${Object.entries(LEVELS).map(([k, L]) => `
+      <button type="button" class="level ${k === level ? 'on' : ''}" data-level="${k}">
+        <b>${L.label}</b><span>${L.blurb(timedPool(k).length)}</span>${bests[k] ? `<small>best ${bests[k]}</small>` : ''}
+      </button>`).join('')}</div>
+    <p class="hint rules">Pick the right country from four. Each answer shows for 2 seconds, and the clock pauses while it does.</p>
+    <div class="grow"></div>
+    <button type="button" class="btn" id="go">Start · 1 minute</button>
+    <a class="toboard" href="leaderboard.html?setup=${encodeURIComponent(timedKey(level))}">${LEVELS[level].label} leaderboard →</a>
+    <a class="custom" href="#custom">Custom mode</a>
+  </section>`;
+  app.querySelectorAll('[data-level]').forEach(b => b.onclick = () => {
+    level = b.dataset.level;
+    store.set('level', level);
+    renderHome();
+  });
+  app.querySelector('#go').onclick = () => startTimed(level);
+}
+
+// ---------------------------------------------------------------- setup screen (custom mode)
+function renderSetup() {
+  stopSession();
   const base = basePool(COUNTRIES, cfg);
   const matching = base.filter(c => popOk(c, cfg)).length;
   const n = cfg.length ? Math.min(cfg.length, matching) : matching;
@@ -88,8 +151,9 @@ function renderSetup() {
 
   app.innerHTML = `
   <section class="setup">
+    <a class="back" href="#">← Timed quiz</a>
     <h1>The Atlas Quiz</h1>
-    <div class="sub">flags · capitals · places</div>
+    <div class="sub">custom mode</div>
 
     <div class="lbl">subject</div>
     <div class="tiles">${SUBJECTS.map(([v, icon, l]) =>
@@ -162,6 +226,15 @@ async function start() {
   newRound(items);
 }
 
+// Timed mode is one endless round: when every country in the level has come up, they come round again.
+function startTimed(lv) {
+  stopSession();
+  const qcfg = { dir: 'flag-country', regions: [], sovereign: true, mode: 'choice', popRange: LEVELS[lv].range };
+  const items = timedPool(lv).map(c => c.code);
+  S = { timed: true, level: lv, cfg: qcfg, items, rounds: [], attempts: {}, total: 0, gaveUp: false, inRound: false };
+  newRound(items);
+}
+
 function newRound(codes) {
   S.round = { codes: shuffle(codes.slice()), i: 0, results: [], time: 0 };
   S.rounds.push(S.round);
@@ -177,28 +250,33 @@ function renderQuestion() {
   const c = BY.get(r.codes[r.i]);
   const choosing = S.cfg.mode === 'choice' && dir !== 'map-find';
   S.q = { c, answered: false, options: choosing ? makeOptions(c, COUNTRIES, S.cfg) : null, tapped: null };
-  const pct = (r.i / r.codes.length) * 100;
+  const T = S.timed;
+  const pct = T ? Math.min(100, watch.ms / TIMED_MS * 100) : (r.i / r.codes.length) * 100;
   const roundTag = S.rounds.length > 1 ? ` · round ${roman(S.rounds.length)}` : '';
   const misses = r.results.filter(x => !x.correct);
-  const best = store.getBest(bestKey(S.cfg));
+  const right = r.results.length - misses.length;
+  const best = T ? store.get('timedBest', {})[S.level] : store.getBest(bestKey(S.cfg));
+  const low = T && timeLeft() <= 10000 ? 'low' : '';
 
   app.innerHTML = `
   <section class="quiz ${dir} ${S.cfg.mode}">
     <aside class="side">
       <h1>The Atlas Quiz</h1>
-      <div class="lbl">progress${roundTag ? ' · round ' + roman(S.rounds.length) : ''}</div>
-      <div class="big">plate ${r.i + 1} <small>of ${r.codes.length}</small></div>
+      ${T ? `<div class="lbl">score · ${LEVELS[S.level].label.toLowerCase()}</div>
+      <div class="big">${right} <small>right of ${r.results.length}</small></div>`
+      : `<div class="lbl">progress${roundTag ? ' · round ' + roman(S.rounds.length) : ''}</div>
+      <div class="big">plate ${r.i + 1} <small>of ${r.codes.length}</small></div>`}
       <div class="route"><b style="width:${pct}%"></b><i style="left:${pct}%"></i></div>
-      <div class="lbl">time</div>
-      <div class="big timer">⏱ ${fmt(totalMs())}</div>
-      ${best ? `<div class="hint">best for this setup ${fmt(best)}</div>` : ''}
-      <div class="lbl">to be revisited</div>
+      <div class="lbl">${T ? 'time left' : 'time'}</div>
+      <div class="big timer ${low}">${clockText()}</div>
+      ${best ? `<div class="hint">${T ? `best on ${LEVELS[S.level].label} · ${best}` : `best for this setup ${fmt(best)}`}</div>` : ''}
+      <div class="lbl">${T ? 'missed' : 'to be revisited'}</div>
       <div class="missed">${misses.length ? misses.map(m => missRow(m, false)).join('') : '<div class="hint">none yet</div>'}</div>
     </aside>
     <div class="stage">
       <header class="bar">
-        <span>plate ${r.i + 1} of ${r.codes.length}${roundTag}</span>
-        <span class="timer">⏱ ${fmt(totalMs())}</span>
+        <span>${T ? `${right} right · ${LEVELS[S.level].label.toLowerCase()}` : `plate ${r.i + 1} of ${r.codes.length}${roundTag}`}</span>
+        <span class="timer ${low}">${clockText()}</span>
         <span class="tools"><button type="button" id="pause" aria-label="Pause">❚❚</button><button type="button" id="quit" aria-label="Quit">✕</button></span>
       </header>
       <div class="route"><b style="width:${pct}%"></b><i style="left:${pct}%"></i></div>
@@ -211,7 +289,7 @@ function renderQuestion() {
 
   app.querySelector('#pause').onclick = pause;
   app.querySelector('#quit').onclick = () => {
-    if (confirm('Leave this quiz? Your progress will be lost.')) { watch.stop(); renderSetup(); }
+    if (confirm('Leave this quiz? Your progress will be lost.')) home();
   };
   app.querySelector('#pausedov').onclick = resume;
 
@@ -286,18 +364,33 @@ function record(correct, given) {
   S.round.results.push({ code: q.c.code, correct, given });
 }
 
-// After an answer the clock stops and a Next button waits, so reading the reveal is free.
+// After an answer the clock stops, so reading the reveal is free. Custom mode waits for a
+// Next button; timed mode moves on by itself after REVEAL_MS.
 function feedback(html) {
   const fb = app.querySelector('#fb');
+  if (S.timed) {
+    fb.innerHTML = html + '<div class="revealbar"></div>';
+    armReveal();
+    return;
+  }
   fb.innerHTML = html + '<button type="button" class="btn" id="cont">Next →</button>';
   const b = fb.querySelector('#cont');
   b.onclick = next;
   b.focus({ preventScroll: true });
 }
 
+/** (Re)start the timed reveal: its countdown bar and the move to the next question. */
+function armReveal() {
+  clearTimeout(revealTimer);
+  revealTimer = setTimeout(next, REVEAL_MS);
+  const bar = app.querySelector('.revealbar');
+  if (bar) bar.replaceWith(bar.cloneNode());   // restarts its CSS animation
+}
+
 function onChoose(code) {
   const q = S.q, dir = S.cfg.dir;
   if (q.answered) { next(); return; }   // tapping an option again also moves on
+  if (S.timed && !timeLeft()) { endTimed(); return; }   // too late: time ran out before the tick noticed
   const correct = code === q.c.code;
   const picked = BY.get(code);
   record(correct, dir === 'country-flag' ? `${picked.name}'s flag` : answerLabel(dir, picked));
@@ -313,7 +406,7 @@ function onChoose(code) {
     feedback('<p class="good">Correct.</p>');
   } else {
     const ans = dir === 'country-flag' ? `${q.c.name}'s flag is shown in green` : `It's ${esc(fullAnswer(dir, q.c))}`;
-    feedback(`<p class="bad"><b>Not quite.</b> ${ans}. It will return next round.</p>`);
+    feedback(`<p class="bad"><b>Not quite.</b> ${ans}.${S.timed ? '' : ' It will return next round.'}</p>`);
   }
 }
 
@@ -367,7 +460,21 @@ function onConfirm() {
 }
 
 function next() {
-  if (!S || !S.inRound) return;
+  clearTimeout(revealTimer);
+  if (!S || !S.inRound || paused) return;
+  if (S.timed) {
+    if (!timeLeft()) { endTimed(); return; }
+    S.round.i++;
+    if (S.round.i >= S.round.codes.length) {
+      // Every country has come up: go round again, without repeating the last one straight away.
+      const again = shuffle(S.items.slice());
+      const last = S.round.codes[S.round.codes.length - 1];
+      if (again.length > 1 && again[0] === last) again.push(again.shift());
+      S.round.codes.push(...again);
+    }
+    renderQuestion();
+    return;
+  }
   S.round.i++;
   if (S.round.i < S.round.codes.length) renderQuestion();
   else endRound();
@@ -384,9 +491,17 @@ function endRound() {
   else renderFinal();
 }
 
+function endTimed() {
+  clearTimeout(revealTimer);
+  watch.stop();
+  S.inRound = false;   // a question still waiting for an answer simply doesn't count
+  renderTimedFinal();
+}
+
 function pause() {
   if (!S || !S.inRound || paused) return;
   paused = true;
+  clearTimeout(revealTimer);
   watch.stop();
   const ov = app.querySelector('#pausedov');
   if (ov) ov.hidden = false;
@@ -395,6 +510,7 @@ function resume() {
   if (!paused) return;
   paused = false;
   if (!(S.q && S.q.answered)) watch.start();   // the clock stays stopped on a reveal
+  else if (S.timed) armReveal();
   const ov = app.querySelector('#pausedov');
   if (ov) ov.hidden = true;
 }
@@ -469,9 +585,58 @@ function renderFinal() {
   if (!S.gaveUp) setupLeaderboard();
 }
 
+function renderTimedFinal() {
+  const res = S.round.results;
+  const right = res.filter(x => x.correct).length;
+  const misses = res.filter(x => !x.correct);
+  const L = LEVELS[S.level];
+  const bests = store.get('timedBest', {});
+  const prev = bests[S.level];
+  const isBest = right > 0 && (!prev || right > prev);
+  if (isBest) { bests[S.level] = right; store.set('timedBest', bests); }
+  const canSave = res.length > 0;
+
+  app.innerHTML = `
+  <section class="final">
+    <div class="bar"><span>time's up · ${L.label.toLowerCase()}</span><span></span></div>
+    <div class="bigtime">${right}</div>
+    <div class="firsttime"><i>right, of ${res.length} answered in a minute</i></div>
+    ${isBest ? '<div class="best">✦ a new personal best ✦</div>' : prev ? `<div class="best muted">best on ${L.label} · ${prev}</div>` : ''}
+    ${misses.length ? `<div class="lbl">missed</div><div class="missed">${misses.map(m => missRow(m, true)).join('')}</div>` : ''}
+    ${canSave ? `<div class="lbl">leaderboard · ${L.label.toLowerCase()}</div>
+    <form class="savebox" id="savebox" autocomplete="off">
+      <input id="nick" type="text" maxlength="20" placeholder="Your name" aria-label="Your name" value="${esc(store.get('nickname', ''))}"
+        autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+      <button type="submit" class="btn">Save score</button>
+    </form>
+    <div class="board" id="board" aria-live="polite"><p class="hint">Loading…</p></div>` : ''}
+    <a class="toboard" href="leaderboard.html?setup=${encodeURIComponent(timedKey(S.level))}">All records for ${L.label} →</a>
+    <div class="grow"></div>
+    <button type="button" class="btn" id="again">Play again</button>
+    <button type="button" class="btn ghost" id="setup">Change difficulty</button>
+  </section>`;
+  const lv = S.level;
+  app.querySelector('#again').onclick = () => startTimed(lv);
+  app.querySelector('#setup').onclick = home;
+  if (canSave) setupLeaderboard();
+}
+
 // ---------------------------------------------------------------- leaderboard (Supabase)
 /** The finished run as a row for the scores table. */
 function scoreRow() {
+  if (S.timed) {
+    const res = S.round.results;
+    return {
+      mode: 'timed', level: S.level,
+      quiz: 'flag-country', answer: 'choice', regions: 'all',
+      pop_dir: 'over', pop_limit: LEVELS[S.level].range[0], sovereign: true, length: 0,
+      setup: timedKey(S.level),
+      total: res.length,
+      correct: res.filter(x => x.correct).length,
+      rounds: 1,
+      time_ms: TIMED_MS,
+    };
+  }
   const c = S.cfg, first = S.rounds[0];
   return {
     quiz: c.dir,
@@ -491,7 +656,7 @@ function scoreRow() {
 
 function boardRowHTML(r, rank, mine) {
   return `<div class="${mine ? 'mine' : ''}"><b>${rank}</b><span>${esc(r.nickname)}</span>
-    <small>${r.correct}/${r.total} · ${fmt(r.time_ms)}</small></div>`;
+    <small>${r.mode === 'timed' ? `${r.correct} right of ${r.total}` : `${r.correct}/${r.total} · ${fmt(r.time_ms)}`}</small></div>`;
 }
 
 function setupLeaderboard() {
@@ -565,7 +730,7 @@ async function init() {
     });
     COUNTRIES = data.sort((a, b) => a.name.localeCompare(b.name));
     COUNTRIES.forEach(c => BY.set(c.code, c));
-    renderSetup();
+    home();
     // Warm up the map in the background so map quizzes start instantly.
     setTimeout(() => ensureMap().catch(() => { mapPromise = null; }), 1500);
   } catch (e) {

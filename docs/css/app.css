@@ -81,6 +81,20 @@ h1 { font-style: italic; font-weight: 500; font-size: 32px; margin: 8px 0 0; tex
 .best.muted { color: var(--ink); }
 .link { text-decoration: underline; font-size: inherit; }
 
+/* ---------- landing (timed) ---------- */
+.levels { display: flex; flex-direction: column; gap: 10px; }
+.level { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; text-align: left; border: 1.5px solid var(--ink); border-radius: 4px; padding: 12px 14px; background: var(--card); }
+.level b { font-size: 22px; font-weight: 500; font-style: italic; }
+.level span { grid-column: 1; font-size: 13px; opacity: .8; }
+.level small { grid-column: 2; grid-row: 1 / 3; font-size: 13px; font-variant: small-caps; letter-spacing: .06em; }
+.level.on { background: var(--ink); color: var(--paper); }
+.home .rules { text-align: center; margin-top: 14px; }
+.custom { display: block; text-align: center; margin-top: 14px; font-size: 14px; color: var(--ink); opacity: .75; }
+.setup > .back { margin-bottom: -4px; }
+.timer.low { color: var(--red); }
+.revealbar { height: 2px; margin-top: 12px; background: var(--ink); opacity: .35; transform-origin: left; animation: reveal 2s linear forwards; }
+@keyframes reveal { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
 /* ---------- quiz ---------- */
 .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; font-variant: small-caps; letter-spacing: .06em; min-height: 32px; }
 .bar .timer { font-variant-numeric: tabular-nums; }

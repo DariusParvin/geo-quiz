@@ -30,8 +30,9 @@ export async function saveScore(row) {
   return (await res.json())[0];
 }
 
-// Within one setup: more right first time wins, then the faster time.
-const RANK_ORDER = 'order=correct.desc,time_ms.asc,created_at.asc';
+// Within one setup: more right first time wins, then the faster time, then fewer answers
+// (only timed runs differ there: the same score with fewer misses ranks higher).
+const RANK_ORDER = 'order=correct.desc,time_ms.asc,total.asc,created_at.asc';
 
 /** Best runs for one exact setup. */
 export async function topForSetup(setup, limit = 10) {
@@ -42,7 +43,8 @@ export async function topForSetup(setup, limit = 10) {
 /** Position of a run within its setup (1 = best), and how many runs that setup has. */
 export async function rankOf(row) {
   const s = `setup=eq.${encodeURIComponent(row.setup)}`;
-  const better = `or=(correct.gt.${row.correct},and(correct.eq.${row.correct},time_ms.lt.${row.time_ms}))`;
+  const c = `correct.eq.${row.correct}`;
+  const better = `or=(correct.gt.${row.correct},and(${c},time_ms.lt.${row.time_ms}),and(${c},time_ms.eq.${row.time_ms},total.lt.${row.total}))`;
   const [above, all] = await Promise.all([
     api(`?select=id&${s}&${better}`, { method: 'HEAD', prefer: 'count=exact' }),
     api(`?select=id&${s}`, { method: 'HEAD', prefer: 'count=exact' }),
@@ -63,7 +65,8 @@ export async function listScores({ quiz, answer, setup, name, sort = 'recent', l
   if (setup) q.push(`setup=eq.${encodeURIComponent(setup)}`);
   const clean = (name || '').replace(/[*,()"\\%_]/g, '').trim();   // characters with a meaning in the filter
   if (clean) q.push(`nickname=ilike.*${encodeURIComponent(clean)}*`);
-  q.push(sort === 'fastest' ? 'perfect=is.true&order=ms_per_q.asc,created_at.asc'
+  // Pace only means something for custom runs: a timed run always lasts a minute.
+  q.push(sort === 'fastest' ? 'mode=eq.custom&perfect=is.true&order=ms_per_q.asc,created_at.asc'
        : sort === 'rank' ? RANK_ORDER
        : 'order=created_at.desc');
   q.push(`limit=${limit + 1}`, `offset=${offset}`);

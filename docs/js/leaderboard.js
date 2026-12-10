@@ -1,6 +1,6 @@
 // Leaderboard page: browse every saved run, newest first by default.
 // Filters live in the URL (?sort=&quiz=&answer=&q=&setup=) so a view can be bookmarked or shared.
-import { DIRS } from './quiz.js';
+import { DIRS, LEVELS, timedKey } from './quiz.js';
 import * as db from './db.js';
 import { esc, fmt, fmtSecs, ago, quizLabel, setupDetails } from './format.js';
 
@@ -29,8 +29,12 @@ function syncUrl() {
 function render() {
   const seg = sorts().map(([v, l]) =>
     `<button type="button" class="${state.sort === v ? 'on' : ''}" data-sort="${v}">${l}</button>`).join('');
-  const quizOpts = Object.values(DIRS).flat().map(([v, l]) =>
-    `<option value="${v}" ${state.quiz === v ? 'selected' : ''}>${l}</option>`).join('');
+  // Each timed level is one setup, so picking it opens that setup's ranking.
+  const timedOpts = Object.entries(LEVELS).map(([k, L]) =>
+    `<option value="setup:${timedKey(k)}">Timed · ${L.label}</option>`).join('');
+  const quizOpts = `<optgroup label="Timed · 1 minute">${timedOpts}</optgroup><optgroup label="Custom">${
+    Object.values(DIRS).flat().map(([v, l]) =>
+      `<option value="${v}" ${state.quiz === v ? 'selected' : ''}>${l}</option>`).join('')}</optgroup>`;
   const answerOpts = [['choice', 'Choosing'], ['type', 'Writing'], ['tap', 'Tapping']].map(([v, l]) =>
     `<option value="${v}" ${state.answer === v ? 'selected' : ''}>${l}</option>`).join('');
 
@@ -61,7 +65,12 @@ function render() {
 
   app.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { state.sort = b.dataset.sort; reload(true); });
   const quiz = app.querySelector('#quiz'), answer = app.querySelector('#answer');
-  if (quiz) quiz.onchange = () => { state.quiz = quiz.value; reload(); };
+  if (quiz) quiz.onchange = () => {
+    if (quiz.value.startsWith('setup:')) {
+      Object.assign(state, { setup: quiz.value.slice(6), quiz: '', answer: '', sort: 'rank' });
+      reload(true);
+    } else { state.quiz = quiz.value; reload(); }
+  };
   if (answer) answer.onchange = () => { state.answer = answer.value; reload(); };
   let t;
   app.querySelector('#q').oninput = e => {
@@ -75,8 +84,8 @@ function render() {
 
 function recordHTML(r, i) {
   const rank = state.sort === 'recent' ? '' : `<b class="rk">${i + 1}</b>`;
-  const score = state.sort === 'fastest'
-    ? `${fmtSecs(r.ms_per_q)} <i>per q</i>`
+  const score = state.sort === 'fastest' ? `${fmtSecs(r.ms_per_q)} <i>per q</i>`
+    : r.mode === 'timed' ? `${r.correct} right <i>of ${r.total}</i>`
     : `${r.correct}/${r.total} · ${fmt(r.time_ms)}`;
   return `<div class="rec">
     ${rank}<div class="who"><span class="nm">${esc(r.nickname)}</span>

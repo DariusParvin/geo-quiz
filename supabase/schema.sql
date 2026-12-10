@@ -21,18 +21,21 @@ create table scores (
   sovereign   boolean not null,
   length      int not null check (length in (0, 10, 20)),                     -- 0 = all matching
   setup       text not null check (char_length(setup) <= 200),               -- all of the above as one key
+  mode        text not null default 'custom' check (mode in ('custom', 'timed')),   -- timed: one minute, flag → country
+  level       text check (level in ('easy', 'medium', 'hard')),               -- timed only
 
   -- result
-  total       int not null check (total between 1 and 300),                  -- questions in the first round
+  total       int not null check (total between 1 and 300),                  -- questions in the first round (timed: answered)
   correct     int not null check (correct between 0 and total),              -- right first time
   rounds      int not null check (rounds between 1 and 300),
   time_ms     int not null check (time_ms >= total * 300 and time_ms < 10800000),
   ms_per_q    int generated always as (time_ms / total) stored,               -- pace, to compare across setups
-  perfect     boolean generated always as (correct = total) stored            -- every answer right first time
+  perfect     boolean generated always as (correct = total) stored,           -- every answer right first time
+  check ((mode = 'timed') = (level is not null))
 );
 
 -- Indexes for the three ways the site reads scores.
-create index scores_setup_rank on scores (setup, correct desc, time_ms);
+create index scores_setup_rank on scores (setup, correct desc, time_ms, total);
 create index scores_recent     on scores (created_at desc);
 create index scores_pace       on scores (ms_per_q) where perfect;
 
@@ -41,7 +44,7 @@ create index scores_pace       on scores (ms_per_q) where perfect;
 revoke all on scores from anon, authenticated;
 grant select on scores to anon, authenticated;
 grant insert (nickname, quiz, answer, regions, pop_dir, pop_limit, sovereign, length, setup,
-              total, correct, rounds, time_ms)
+              mode, level, total, correct, rounds, time_ms)
   on scores to anon, authenticated;
 
 -- Layer 2, Row Level Security: which rows. Everyone sees every row; anyone may add one.
