@@ -34,10 +34,7 @@ function factText(c, dir) {
   const f = FACTS[c.code] || {};
   if (dir === 'flag-country' || dir === 'country-flag') return f.f || '';
   if (needsCapital(dir)) return f.c || '';
-  const near = (c.borders || []).map(code => (BY.get(code) || {}).name).filter(Boolean);
-  const borders = near.length ? `Borders ${near.length > 1 ? near.slice(0, -1).join(', ') + ' and ' + near[near.length - 1] : near[0]}.`
-    : 'No land borders.';
-  return [f.p, borders].filter(Boolean).join(' ');
+  return f.p || '';
 }
 function factLine(c, dir) {
   const t = factText(c, dir);
@@ -143,7 +140,6 @@ const timedPool = lv => pool(COUNTRIES, { regions: [], sovereign: true, dir: 'fl
 
 // ---------------------------------------------------------------- landing screen (timed)
 function renderHome() {
-  const bests = store.get(TIMED_BEST, {});
   app.innerHTML = `
   <section class="setup home">
     <h1>The Atlas Quiz</h1>
@@ -152,7 +148,7 @@ function renderHome() {
     <div class="lbl">difficulty</div>
     <div class="levels">${Object.entries(LEVELS).map(([k, L]) => `
       <button type="button" class="level ${k === level ? 'on' : ''}" data-level="${k}">
-        <b>${L.label}</b><span>${L.blurb(timedPool(k).length)}</span>${bests[k] ? `<small>best ${bests[k]}</small>` : ''}
+        <b>${L.label}</b><span>${L.blurb(timedPool(k).length)}</span>
       </button>`).join('')}</div>
     <p class="hint rules">A mix of flag, capital and map questions: pick the answer, or tap the country on the map. Get as many right as you can before the clock runs out.</p>
     <div class="grow"></div>
