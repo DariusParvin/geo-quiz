@@ -23,8 +23,8 @@ export const LEVELS = {
   hard:   { label: 'Hard',   only: c => !EASY.has(c.code) && c.population < 5e6,  blurb: n => `the ${n} smallest countries · under 5 million` },
 };
 export const timedKey = level => `timed|mixed|${level}`;
-// Question types a timed run mixes. (Finding a country on the map needs a tap and a confirm, too slow here.)
-export const TIMED_DIRS = ['flag-country', 'country-flag', 'country-capital', 'capital-country', 'map-name'];
+// Question types a timed run mixes: two each for flags, capitals and the map.
+export const TIMED_DIRS = ['flag-country', 'country-flag', 'country-capital', 'capital-country', 'map-name', 'map-find'];
 
 /** Does a country pass the population filter? (A timed level sets `only` instead.) */
 export function popOk(c, cfg) {

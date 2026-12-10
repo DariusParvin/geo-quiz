@@ -29,16 +29,6 @@ let revealTimer = null;
 // ---------------------------------------------------------------- helpers
 const flagSrc = code => `flags/${code.toLowerCase()}.svg`;
 const SUBJECTS = [['flags', '⚑', 'Flags'], ['capitals', '⌂', 'Capitals'], ['map', '◎', 'Map']];
-/** Rounded population for reveals: "1.43 billion", "47.3 million", "523,000", "800". */
-function fmtPeople(n) {
-  if (n >= 1e9) return `${+(n / 1e9).toPrecision(3)} billion`;
-  if (n >= 1e6) return `${+(n / 1e6).toPrecision(3)} million`;
-  if (n >= 1e4) return (Math.round(n / 1000) * 1000).toLocaleString();
-  return n.toLocaleString();
-}
-function popLine(c) {
-  return `<p class="pop">${esc(c.name)} · population ${fmtPeople(c.population)}</p>`;
-}
 /** A fact to show after a wrong answer: about the flag, the capital, or the place, to match the question. */
 function factText(c, dir) {
   const f = FACTS[c.code] || {};
@@ -164,7 +154,7 @@ function renderHome() {
       <button type="button" class="level ${k === level ? 'on' : ''}" data-level="${k}">
         <b>${L.label}</b><span>${L.blurb(timedPool(k).length)}</span>${bests[k] ? `<small>best ${bests[k]}</small>` : ''}
       </button>`).join('')}</div>
-    <p class="hint rules">A mix of flag, capital and map questions, four choices each. Get as many right as you can before the clock runs out.</p>
+    <p class="hint rules">A mix of flag, capital and map questions: pick the answer, or tap the country on the map. Get as many right as you can before the clock runs out.</p>
     <div class="grow"></div>
     <button type="button" class="btn" id="go">Start · 1 minute</button>
     <a class="toboard" href="leaderboard.html?setup=${encodeURIComponent(timedKey(level))}">${LEVELS[level].label} leaderboard →</a>
@@ -454,9 +444,10 @@ function onChoose(code) {
     if (b.dataset.opt === q.c.code) b.classList.add('ok');
     else if (b.dataset.opt === code) b.classList.add('no');
     else b.classList.add('dim');
-    const o = BY.get(b.dataset.opt);
-    const who = dir === 'country-flag' || dir === 'country-capital' ? `${esc(o.name)} · ` : '';
-    b.insertAdjacentHTML('beforeend', `<span class="popc">${who}${fmtPeople(o.population)}</span>`);
+    // Where the options are flags or capitals, name each option's country so a wrong pick still teaches something.
+    if (dir === 'country-flag' || dir === 'country-capital') {
+      b.insertAdjacentHTML('beforeend', `<span class="who">${esc(BY.get(b.dataset.opt).name)}</span>`);
+    }
   });
   if (correct) {
     feedback('<p class="good">Correct.</p>');
@@ -475,11 +466,11 @@ function onType(value) {
   input.readOnly = true;
   if (correct) {
     input.classList.add('ok');
-    feedback(`<p class="good">Correct${dir === 'country-capital' && q.c.capital.length > 1 ? ` (${esc(fullAnswer(dir, q.c))})` : ''}.</p>${popLine(q.c)}`);
+    feedback(`<p class="good">Correct${dir === 'country-capital' && q.c.capital.length > 1 ? ` (${esc(fullAnswer(dir, q.c))})` : ''}.</p>`);
   } else {
     if (value !== null) input.classList.add('bad');
     const lead = value === null ? 'the answer is' : 'not quite. the answer is';
-    feedback(`<div class="note"><span>${lead}</span><b>${esc(fullAnswer(dir, q.c))}</b></div>${popLine(q.c)}`, factLine(q.c, dir));
+    feedback(`<div class="note"><span>${lead}</span><b>${esc(fullAnswer(dir, q.c))}</b></div>`, factLine(q.c, dir));
   }
 }
 
@@ -497,6 +488,7 @@ function onConfirm() {
   const q = S.q;
   if (q.answered) { next(); return; }
   if (!q.tapped) return;
+  if (S.timed && !timeLeft()) { endTimed(); return; }   // too late: time ran out before the tick noticed
   const hit = q.tapped;
   const correct = hit.code === q.c.code;
   const tappedName = hit.code ? (BY.get(hit.code) || {}).name : null;
@@ -507,11 +499,11 @@ function onConfirm() {
   const b = app.querySelector('#confirm');
   if (correct) {
     b.remove();
-    feedback(`<p class="good">Correct, that's ${esc(q.c.name)}.</p>${popLine(q.c)}`);
+    feedback(`<p class="good">Correct, that's ${esc(q.c.name)}.</p>`);
   } else {
     b.remove();
     const where = hit.code ? `That's ${esc(tappedName)}.` : "That's not a country.";
-    feedback(`<p class="bad"><b>Not quite.</b> ${where} ${esc(q.c.name)} is shown in green.</p>${popLine(q.c)}`, factLine(q.c, q.dir));
+    feedback(`<p class="bad"><b>Not quite.</b> ${where} ${esc(q.c.name)} is shown in green.</p>`, factLine(q.c, q.dir));
   }
 }
 
