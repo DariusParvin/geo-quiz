@@ -94,7 +94,7 @@ setInterval(() => {
   const pct = Math.min(100, watch.ms / TIMED_MS * 100);
   app.querySelectorAll('.route b').forEach(el => { el.style.width = pct + '%'; });
   app.querySelectorAll('.route i').forEach(el => { el.style.left = pct + '%'; });
-  if (!timeLeft() && !paused) endTimed();
+  if (!timeLeft() && !paused && !S.lastCall) lastCall();
 }, 100);
 
 /**
@@ -386,21 +386,22 @@ function answerHTML(c, dir) {
     <div class="hint">Exact spelling · accents optional · <button type="button" class="link" id="skip">skip</button></div>`;
 }
 
+/** The "find it" view for this question: picked once (it's random), then kept for the reveal. */
 function findView(c) {
-  const regions = S.cfg.regions;
-  const cont = c.continents.find(x => !regions.length || regions.includes(x)) || c.continents[0];
-  return { ...GeoMap.continentView(cont, c.code), height: 600 };
+  if (!S.q.view) S.q.view = { ...GeoMap.findView(c.code, ringCodes()), height: 600 };
+  return S.q.view;
 }
 function ringCodes() {
   return COUNTRIES.filter(c => !S.cfg.sovereign || c.sovereign).map(c => c.code);
 }
 
-function record(correct, given) {
+function record(correct, given, picked) {
   const q = S.q;
   q.answered = true;
   if (!S.timed) watch.stop();
   S.attempts[q.c.code] = (S.attempts[q.c.code] || 0) + 1;
-  S.round.results.push({ code: q.c.code, dir: q.dir, correct, given });
+  // picked: the country chosen instead, so a map miss can be drawn on the results screen.
+  S.round.results.push({ code: q.c.code, dir: q.dir, correct, given, picked: picked || null });
   const h = app.querySelector('#qhint');
   if (h) h.classList.remove('on');
 }
@@ -432,10 +433,9 @@ function armReveal() {
 function onChoose(code) {
   const q = S.q, dir = q.dir;
   if (q.answered) { next(); return; }   // tapping an option again also moves on
-  if (S.timed && !timeLeft()) { endTimed(); return; }   // too late: time ran out before the tick noticed
   const correct = code === q.c.code;
   const picked = BY.get(code);
-  record(correct, dir === 'country-flag' ? `${picked.name}'s flag` : answerLabel(dir, picked));
+  record(correct, dir === 'country-flag' ? `${picked.name}'s flag` : answerLabel(dir, picked), code);
   app.querySelectorAll('[data-opt]').forEach(b => {
     if (b.dataset.opt === q.c.code) b.classList.add('ok');
     else if (b.dataset.opt === code) b.classList.add('no');
@@ -484,11 +484,10 @@ function onConfirm() {
   const q = S.q;
   if (q.answered) { next(); return; }
   if (!q.tapped) return;
-  if (S.timed && !timeLeft()) { endTimed(); return; }   // too late: time ran out before the tick noticed
   const hit = q.tapped;
   const correct = hit.code === q.c.code;
   const tappedName = hit.code ? (BY.get(hit.code) || {}).name : null;
-  record(correct, hit.code ? `tapped ${tappedName}` : 'tapped the sea');
+  record(correct, hit.code ? `tapped ${tappedName}` : 'tapped the sea', hit.code);
   const marks = { [q.c.code]: 'ok' };
   if (!correct && hit.code) marks[hit.code] = 'bad';
   GeoMap.render(app.querySelector('svg.map'), { ...findView(q.c), ringCodes: ringCodes(), marks, pin: hit.xy });
@@ -507,7 +506,7 @@ function next() {
   clearTimeout(revealTimer);
   if (!S || !S.inRound || paused) return;
   if (S.timed) {
-    if (!timeLeft()) { endTimed(); return; }
+    if (S.lastCall || !timeLeft()) { endTimed(); return; }
     S.round.i++;
     if (S.round.i >= S.round.codes.length) {
       // Every country has come up: go round again, without repeating the last one straight away.
@@ -535,10 +534,22 @@ function endRound() {
   else renderFinal();
 }
 
+/**
+ * Time's up, but not abruptly: the clock stops at 0:00 and the question on screen becomes the
+ * last one. It still counts; answering it (or a reveal already showing) leads to the results.
+ */
+function lastCall() {
+  S.lastCall = true;
+  watch.stop();
+  if (S.q && S.q.answered) return;   // mid-reveal: the reveal ends the run
+  const bar = app.querySelector('.stage .bar');
+  if (bar) bar.insertAdjacentHTML('afterend', '<div class="lastcall" role="status">Time\'s up! Last question</div>');
+}
+
 function endTimed() {
   clearTimeout(revealTimer);
   watch.stop();
-  S.inRound = false;   // a question still waiting for an answer simply doesn't count
+  S.inRound = false;
   renderTimedFinal();
 }
 
@@ -553,8 +564,8 @@ function pause() {
 function resume() {
   if (!paused) return;
   paused = false;
-  // Custom mode's clock stays stopped on a reveal; timed mode's always runs.
-  if (S.timed || !(S.q && S.q.answered)) watch.start();
+  // Custom mode's clock stays stopped on a reveal; timed mode's always runs, until its last call.
+  if (S.timed ? !S.lastCall : !(S.q && S.q.answered)) watch.start();
   if (S.timed && S.q && S.q.answered) armReveal();
   const ov = app.querySelector('#pausedov');
   if (ov) ov.hidden = true;
@@ -567,7 +578,21 @@ function missRow(m, withGiven, withFact) {
   if (dir === 'country-capital') label = `${esc(c.name)} · <i>${esc(fullAnswer(dir, c))}</i>`;
   if (dir === 'capital-country') label = `${esc(c.capital[0])} · <i>${esc(c.name)}</i>`;
   const given = withGiven ? `<small>${m.given ? (m.given.startsWith('tapped') ? 'you ' + esc(m.given) : 'you said ' + esc(m.given)) : 'skipped'}</small>` : '';
-  return `<div><img class="thumb" src="${flagSrc(c.code)}" alt=""> <span>${label}</span>${given}${withFact ? factLine(c, dir) : ''}</div>`;
+  // In a review, a map miss gets a small map: the right country in green, the one picked in red.
+  const map = withFact && isMap(dir) ? `<figure class="missmap"><svg class="map" data-ok="${c.code}" data-bad="${m.picked || ''}"
+      role="img" aria-label="Map showing ${esc(c.name)}"></svg><figcaption><b class="k-ok">■</b> ${esc(c.name)}${
+      m.picked && BY.get(m.picked) ? ` · <b class="k-bad">■</b> your answer, ${esc(BY.get(m.picked).name)}` : ''}</figcaption></figure>` : '';
+  return `<div><img class="thumb" src="${flagSrc(c.code)}" alt=""> <span>${label}</span>${given}${withFact ? factLine(c, dir) : ''}${map}</div>`;
+}
+
+/** Draw the small maps that missRow left in the page. */
+function drawMissMaps() {
+  app.querySelectorAll('.missmap svg').forEach(svg => {
+    const ok = svg.dataset.ok, bad = svg.dataset.bad;
+    const marks = { [ok]: 'ok' };
+    if (bad) marks[bad] = 'bad';
+    GeoMap.render(svg, { ...GeoMap.pairView(ok, bad), marks });
+  });
 }
 
 function renderSummary(misses) {
@@ -583,6 +608,7 @@ function renderSummary(misses) {
     <button type="button" class="btn" id="again">Revisit ${misses.length} missed →</button>
     <button type="button" class="btn ghost" id="giveup">Give up &amp; finish</button>
   </section>`;
+  drawMissMaps();
   app.querySelector('#again').onclick = () => newRound(misses.map(m => m.code));
   app.querySelector('#giveup').onclick = () => { S.gaveUp = true; S.remaining = misses; renderFinal(); };
   app.querySelector('#again').focus({ preventScroll: true });
@@ -663,6 +689,7 @@ function renderTimedFinal() {
   const lv = S.level;
   app.querySelector('#again').onclick = () => startTimed(lv);
   app.querySelector('#setup').onclick = home;
+  drawMissMaps();
   if (canSave) setupLeaderboard();
 }
 

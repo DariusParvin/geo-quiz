@@ -73,6 +73,40 @@ export async function load(countries) {
   return M;
 }
 
+/**
+ * View for "find it": zoomed in so the target is a fair size, but not centred on it. The view
+ * is shifted a random way off the target and widened until it holds at least six other
+ * countries from `others`, so neither the middle of the map nor a lone island gives it away.
+ */
+export function findView(code, others) {
+  const inf = M.info.get(code);
+  const angle = Math.random() * 2 * Math.PI;
+  const shiftFrac = 0.2 + Math.random() * 0.3;
+  let radius = Math.min(75, Math.max(7, inf.radius * 3));
+  for (;;) {
+    // Keep the whole target inside the view however far it is shifted.
+    const shift = Math.max(0, Math.min(shiftFrac, 0.85 - inf.radius / radius)) * radius;
+    const lat = Math.max(-80, Math.min(80, inf.center[1] + shift * Math.cos(angle)));
+    const lon = inf.center[0] + shift * Math.sin(angle) / Math.max(0.2, Math.cos(lat * Math.PI / 180));
+    const center = [lon, lat];
+    const near = others.filter(o => {
+      const i = o !== code && M.info.get(o);
+      return i && d3.geoDistance(i.center, center) * 180 / Math.PI < radius * 0.85;
+    }).length;
+    if (near >= 6 || radius >= 75) return { center, radius };
+    radius = Math.min(75, radius * 1.3);
+  }
+}
+
+/** View showing two countries (the right answer and a wrong pick), or just the first. */
+export function pairView(a, b) {
+  const A = M.info.get(a), B = b && M.info.get(b);
+  if (!B) return countryView(a);
+  const center = d3.geoInterpolate(A.center, B.center)(0.5);
+  const half = d3.geoDistance(A.center, B.center) * 90 / Math.PI;
+  return { center, radius: Math.min(75, Math.max(9, half + Math.max(A.radius, B.radius) + 3)) };
+}
+
 /** View centred on one country, showing its neighbours. */
 export function countryView(code) {
   const inf = M.info.get(code);

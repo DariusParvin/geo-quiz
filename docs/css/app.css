@@ -91,6 +91,8 @@ h1 { font-style: italic; font-weight: 500; font-size: 32px; margin: 8px 0 0; tex
 .custom { display: block; text-align: center; margin-top: 14px; font-size: 14px; color: var(--ink); opacity: .75; }
 .setup > .back { margin-bottom: -4px; }
 .timer.low { color: var(--red); }
+.lastcall { margin: 6px 0 2px; padding: 8px 12px; background: var(--red); color: #fff; text-align: center; font-size: 18px; font-style: italic; border-radius: 4px; box-shadow: 3px 3px 0 var(--ink); animation: lastcall .35s ease-out; }
+@keyframes lastcall { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .revealbar { height: 2px; margin-top: 12px; background: var(--ink); opacity: .35; transform-origin: left; animation: reveal 1.5s linear forwards; }
 @keyframes reveal { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
@@ -183,6 +185,11 @@ svg.map.tappable { cursor: crosshair; }
 .missed small { margin-left: auto; font-size: 12px; opacity: .75; font-style: italic; text-align: right; }
 .missed .thumb { width: 28px; height: 21px; object-fit: contain; filter: drop-shadow(0 0 .5px rgba(59,47,34,.6)); flex: none; }
 .missed > div { flex-wrap: wrap; }
+.missed .missmap { flex-basis: calc(100% - 38px); margin: 6px 0 4px 38px; max-width: 380px; }
+.missed .missmap svg { display: block; width: 100%; aspect-ratio: 600 / 440; border: 1.5px solid var(--ink); background: var(--sea); }
+.missed .missmap figcaption { font-size: 12px; margin-top: 4px; opacity: .85; }
+.missmap .k-ok { color: var(--moss); }
+.missmap .k-bad { color: var(--red); }
 .missed .fact { flex-basis: 100%; margin: 2px 0 2px 38px; font-size: 13px; line-height: 1.35; opacity: .85; font-style: italic; }
 .bigtime { text-align: center; font-size: 56px; font-weight: 700; margin: 10px 0 0; font-variant-numeric: tabular-nums; }
 .ledger { font-size: 15px; }
