@@ -33,7 +33,7 @@ export function ago(iso) {
   return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-const DIR_LABEL = Object.fromEntries(Object.values(DIRS).flat());
+const DIR_LABEL = { ...Object.fromEntries(Object.values(DIRS).flat()), mixed: 'Mixed quiz' };
 const ANSWER_LABEL = { choice: 'choosing', type: 'writing', tap: 'tapping' };
 
 export const quizLabel = quiz => DIR_LABEL[quiz] || quiz;

@@ -13,7 +13,7 @@ create table scores (
 
   -- which quiz setup (one leaderboard per exact setup)
   quiz        text not null check (quiz in ('flag-country', 'country-flag', 'country-capital',
-                                            'capital-country', 'map-name', 'map-find')),
+                                            'capital-country', 'map-name', 'map-find', 'mixed')),   -- mixed: timed runs
   answer      text not null check (answer in ('choice', 'type', 'tap')),
   regions     text not null check (char_length(regions) between 1 and 120),   -- 'all' or e.g. 'Africa+Asia'
   pop_dir     text not null check (pop_dir in ('over', 'under')),

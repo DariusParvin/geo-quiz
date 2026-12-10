@@ -7,19 +7,28 @@ export const POP_STEPS = {
   under: [1e5, 1e6, 5e6, 1e7, 2.5e7, 5e7, 1e8],
 };
 
-// Timed mode: flag → country against the clock, with sovereign countries split into
-// three population tiers. Wrong options come from the same tier.
+// Timed mode: a minute of mixed questions (flags, capitals, map). Easy is a hand-picked list of
+// countries a school leaver should mostly know; Medium and Hard split the rest by population.
+// Wrong options come from the same level.
 export const TIMED_MS = 60000;
+const EASY = new Set([
+  'US', 'CA', 'MX', 'CU', 'JM', 'BR', 'AR', 'CL', 'CO', 'PE',
+  'GB', 'IE', 'FR', 'DE', 'IT', 'ES', 'PT', 'NL', 'BE', 'CH', 'AT', 'SE', 'NO', 'DK', 'FI', 'PL', 'GR', 'RU', 'UA',
+  'CN', 'JP', 'KR', 'IN', 'TH', 'VN', 'ID', 'PH', 'SA', 'IR', 'IQ', 'IL', 'TR',
+  'EG', 'ZA', 'NG', 'KE', 'MA', 'AU', 'NZ',
+]);
 export const LEVELS = {
-  easy:   { label: 'Easy',   range: [2e7, Infinity], blurb: n => `the ${n} most populous countries · over 20 million` },
-  medium: { label: 'Medium', range: [3e6, 2e7],      blurb: n => `${n} mid-sized countries · 3 to 20 million` },
-  hard:   { label: 'Hard',   range: [0, 3e6],        blurb: n => `the ${n} smallest countries · under 3 million` },
+  easy:   { label: 'Easy',   only: c => EASY.has(c.code),                        blurb: n => `${n} of the best-known countries` },
+  medium: { label: 'Medium', only: c => !EASY.has(c.code) && c.population >= 5e6, blurb: n => `${n} more countries · over 5 million people` },
+  hard:   { label: 'Hard',   only: c => !EASY.has(c.code) && c.population < 5e6,  blurb: n => `the ${n} smallest countries · under 5 million` },
 };
-export const timedKey = level => `timed|flag-country|${level}`;
+export const timedKey = level => `timed|mixed|${level}`;
+// Question types a timed run mixes. (Finding a country on the map needs a tap and a confirm, too slow here.)
+export const TIMED_DIRS = ['flag-country', 'country-flag', 'country-capital', 'capital-country', 'map-name'];
 
-/** Does a country pass the population filter? (A timed level sets popRange instead.) */
+/** Does a country pass the population filter? (A timed level sets `only` instead.) */
 export function popOk(c, cfg) {
-  if (cfg.popRange) return c.population >= cfg.popRange[0] && c.population < cfg.popRange[1];
+  if (cfg.only) return cfg.only(c);
   return cfg.popDir === 'under' ? c.population < cfg.popLimit : c.population >= cfg.popLimit;
 }
 
@@ -91,7 +100,6 @@ export function fullAnswer(dir, c) {
  * next one out. "Over 10 million" allows 5 million and up; "under 1 million" allows up to 5 million.
  */
 export function optionRange(cfg) {
-  if (cfg.popRange) return cfg.popRange;
   const steps = POP_STEPS.over.concat(POP_STEPS.under).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
   const i = steps.indexOf(cfg.popLimit);
   if (cfg.popDir === 'under') return [0, i >= 0 && i < steps.length - 1 ? steps[i + 1] : Infinity];
@@ -106,8 +114,9 @@ export function makeOptions(target, countries, cfg) {
     c.code !== target.code && (!cfg.sovereign || c.sovereign) && (!needsCapital(cfg.dir) || c.capital.length));
   // With a population filter, wrong options stay near the filter's bracket, so an answer
   // can't be ruled out just for being far too small (or too big) to be in the quiz.
+  // A timed level draws wrong options from the same level.
   const [lo, hi] = optionRange(cfg);
-  const inRange = all.filter(c => c.population >= lo && c.population < hi);
+  const inRange = cfg.only ? all.filter(cfg.only) : all.filter(c => c.population >= lo && c.population < hi);
   const cands = inRange.length >= 3 ? inRange : all;
   const scored = cands.map(c => ({
     c,

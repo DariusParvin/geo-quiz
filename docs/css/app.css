@@ -92,7 +92,7 @@ h1 { font-style: italic; font-weight: 500; font-size: 32px; margin: 8px 0 0; tex
 .custom { display: block; text-align: center; margin-top: 14px; font-size: 14px; color: var(--ink); opacity: .75; }
 .setup > .back { margin-bottom: -4px; }
 .timer.low { color: var(--red); }
-.revealbar { height: 2px; margin-top: 12px; background: var(--ink); opacity: .35; transform-origin: left; animation: reveal 2s linear forwards; }
+.revealbar { height: 2px; margin-top: 12px; background: var(--ink); opacity: .35; transform-origin: left; animation: reveal 1.5s linear forwards; }
 @keyframes reveal { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 /* ---------- quiz ---------- */
@@ -108,12 +108,14 @@ h1 { font-style: italic; font-weight: 500; font-size: 32px; margin: 8px 0 0; tex
 .side { display: none; }
 .prompt { display: flex; flex-direction: column; }
 .flagframe { margin: 10px auto 8px; padding: 10px; background: var(--card); border: 1px solid rgba(59,47,34,.33); box-shadow: 0 2px 0 rgba(59,47,34,.2); }
-.flagframe img { width: min(64vw, 260px); aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid rgba(59,47,34,.15); }
-.quiz.type .flagframe img { width: min(52vw, 220px); }
+/* Flags keep their own proportions (the US is 19:10, Switzerland square, Nepal a pennant): a fixed
+   height with width from the image, and a hairline drop-shadow that follows the flag's own outline. */
+.flagframe img { height: 150px; width: auto; max-width: min(72vw, 320px); object-fit: contain; filter: drop-shadow(0 0 .6px rgba(59,47,34,.6)); }
+.quiz.type .flagframe img { height: 120px; }
 .q { text-align: center; font-size: 22px; font-style: italic; font-weight: 500; margin: 8px 0 14px; }
 .ask { text-align: center; font-size: 14px; font-variant: small-caps; letter-spacing: .08em; margin: 10px 0 10px; }
 .ask b { display: block; font-size: 30px; font-variant: normal; letter-spacing: 0; font-weight: 700; line-height: 1.15; margin: 2px 0; }
-.ask .miniflag { width: 54px; aspect-ratio: 4 / 3; object-fit: cover; margin: 8px auto 0; border: 1px solid var(--faint); }
+.ask .miniflag { height: 36px; width: auto; max-width: 90px; margin: 8px auto 0; filter: drop-shadow(0 0 .6px rgba(59,47,34,.6)); }
 
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .opt { position: relative; border: 1.5px solid var(--ink); border-radius: 4px; padding: 14px 8px; min-height: 58px; text-align: center; font-size: 17px; line-height: 1.2; background: var(--card); transition: background .15s, opacity .15s; }
@@ -123,7 +125,7 @@ h1 { font-style: italic; font-weight: 500; font-size: 32px; margin: 8px 0 0; tex
 .opt.no { background: var(--red); border-color: var(--red); color: #fff; text-decoration: line-through; }
 .opt.dim { opacity: .45; }
 .flagopts .opt { padding: 16px 10px 10px; }
-.flagopts .opt img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--faint); }
+.flagopts .opt img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; filter: drop-shadow(0 0 .6px rgba(59,47,34,.6)); }
 .flagopts .opt.ok { background: var(--moss); }
 .flagopts .opt.no { background: var(--red); }
 
@@ -142,6 +144,10 @@ h1 { font-style: italic; font-weight: 500; font-size: 32px; margin: 8px 0 0; tex
 .feedback p { margin: 0; text-align: center; font-size: 15px; }
 .feedback .good { color: var(--moss); font-style: italic; font-size: 17px; }
 .feedback .bad { color: var(--red); }
+.feedback .fact { margin-top: 8px; font-size: 14px; line-height: 1.4; font-style: italic; text-align: center; }
+.qhint { min-height: 22px; margin-top: 8px; text-align: center; font-size: 15px; font-style: italic; color: var(--red); opacity: 0; transition: opacity .3s; }
+.qhint.on { opacity: 1; }
+.qhint b { font-style: normal; font-size: 18px; }
 .feedback .pop { margin-top: 6px; font-size: 13px; color: var(--ink); opacity: .75; font-variant: small-caps; letter-spacing: .04em; }
 .opt .popc { display: inline-block; width: 100%; margin-top: 4px; font-size: 12px; line-height: 1.2; opacity: .85; font-variant: small-caps; letter-spacing: .03em; text-decoration: none; }
 .note { background: var(--card); border: 1px solid var(--faint); border-left: 3px solid var(--red); padding: 10px 12px; font-size: 13px; font-variant: small-caps; letter-spacing: .06em; }
@@ -177,7 +183,9 @@ svg.map.tappable { cursor: crosshair; }
 .missed { font-size: 15px; }
 .missed > div { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px dotted rgba(59,47,34,.4); }
 .missed small { margin-left: auto; font-size: 12px; opacity: .75; font-style: italic; text-align: right; }
-.missed .thumb { width: 28px; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--faint); flex: none; }
+.missed .thumb { width: 28px; height: 21px; object-fit: contain; filter: drop-shadow(0 0 .5px rgba(59,47,34,.6)); flex: none; }
+.missed > div { flex-wrap: wrap; }
+.missed .fact { flex-basis: 100%; margin: 2px 0 2px 38px; font-size: 13px; line-height: 1.35; opacity: .85; font-style: italic; }
 .bigtime { text-align: center; font-size: 56px; font-weight: 700; margin: 10px 0 0; font-variant-numeric: tabular-nums; }
 .ledger { font-size: 15px; }
 .ledger div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px dotted rgba(59,47,34,.4); }
@@ -204,7 +212,7 @@ svg.map.tappable { cursor: crosshair; }
   .flagopts { grid-template-columns: repeat(4, 1fr); }
   .mapframe { width: min(100%, calc(60vh * 600 / 440)); margin-left: auto; margin-right: auto; }
   .mapframe.tall { width: min(100%, 66vh); }
-  .flagframe img { width: min(36vw, 340px); }
+  .flagframe img { height: 220px; max-width: min(42vw, 460px); }
 }
 
 /* ---------- leaderboard: final screen ---------- */
