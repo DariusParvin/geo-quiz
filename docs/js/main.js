@@ -181,6 +181,7 @@ function renderHome() {
     <button type="button" class="btn" id="go">Start · 1 minute</button>
     <a class="toboard" href="leaderboard.html?setup=${encodeURIComponent(timedKey(level))}">${LEVELS[level].label} leaderboard →</a>
     <a class="custom" href="#custom">Custom mode</a>
+    <a class="custom" href="kids/">Kids' version: Map Ninja 🥷</a>
   </section>`;
   app.querySelectorAll('[data-level]').forEach(b => b.onclick = () => {
     level = b.dataset.level;
