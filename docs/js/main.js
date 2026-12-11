@@ -23,7 +23,7 @@ const TIMED_BEST = 'timedBestMixed';   // personal bests per level (the flags-on
 let S = null;          // current quiz session
 let paused = false;
 const REVEAL_MS = 1500;   // timed mode: how long an answer stays on screen (the clock keeps running)
-const HINT_MS = 4000;     // a hint appears after this long on one question
+const HINT_MS = 8000;     // "Want a hint?" appears after this long on one question
 let revealTimer = null;
 
 // ---------------------------------------------------------------- helpers
@@ -89,7 +89,7 @@ setInterval(() => {
     el.textContent = t;
     if (S.timed) el.classList.toggle('low', timeLeft() <= 10000);
   });
-  if (S.q && !S.q.answered && !S.q.hinted && !paused && watch.ms - S.q.t0 >= HINT_MS) showHint();
+  if (S.q && !S.q.answered && !S.q.hinted && !paused && watch.ms - S.q.t0 >= HINT_MS) offerHint();
   if (!S.timed) return;
   const pct = Math.min(100, watch.ms / TIMED_MS * 100);
   app.querySelectorAll('.route b').forEach(el => { el.style.width = pct + '%'; });
@@ -98,25 +98,51 @@ setInterval(() => {
 }, 100);
 
 /**
- * After HINT_MS on a question: the first letter of the answer, when the answer is a name.
- * Choosing a flag gets a 50:50 instead (two wrong flags fade), and finding a place gets its region.
+ * After HINT_MS on a question, a "Want a hint?" button. Hints are picked at random from those
+ * that suit the question: a clue about the place (never the fact shown for a miss), the region,
+ * the first letter, a 50:50, or for find-it a neighbour to look near.
  */
-function showHint() {
-  const q = S.q, dir = q.dir;
+function offerHint() {
+  const q = S.q;
   q.hinted = true;
   const el = app.querySelector('#qhint');
-  if (!el) return;
-  if (dir === 'country-flag') {
-    const wrong = shuffle([...app.querySelectorAll('[data-opt]')].filter(b => b.dataset.opt !== q.c.code)).slice(0, 2);
-    wrong.forEach(b => { b.classList.add('dim'); b.disabled = true; });
-    el.innerHTML = 'Hint: two wrong flags removed';
-  } else if (dir === 'map-find') {
-    el.innerHTML = `Hint: it's in ${esc(q.c.sub || q.c.continents[0])}`;
-  } else {
-    const ans = answerLabel(dir, q.c);
-    el.innerHTML = `Hint: begins with <b>${esc(ans.charAt(0))}</b>`;
-  }
+  if (!el || !hintKinds(q).length) return;
+  el.innerHTML = '<button type="button" class="hintbtn" id="hintbtn">Want a hint?</button>';
   el.classList.add('on');
+  el.querySelector('#hintbtn').onclick = giveHint;
+}
+
+function hintKinds(q) {
+  const { c, dir } = q, k = [];
+  const namesCountry = dir === 'flag-country' || dir === 'capital-country' || dir === 'map-name';
+  if (namesCountry && (FACTS[c.code] || {}).h) k.push('clue', 'clue');
+  if (dir === 'flag-country' || dir === 'capital-country') k.push('region');
+  if (dir !== 'country-flag' && dir !== 'map-find') k.push('letter');
+  if (q.options) k.push('fifty');
+  if (dir === 'map-find') k.push('near', 'near', 'region');
+  return k;
+}
+
+function giveHint() {
+  const q = S.q, el = app.querySelector('#qhint');
+  if (!el || q.answered || q.hintGiven) return;
+  q.hintGiven = true;
+  let text = '';
+  for (const kind of shuffle(hintKinds(q))) {
+    if (kind === 'clue') text = esc(FACTS[q.c.code].h);
+    else if (kind === 'region') text = `It's in ${esc(q.c.sub || q.c.continents[0])}.`;
+    else if (kind === 'letter') text = `It begins with <b>${esc(answerLabel(q.dir, q.c).charAt(0))}</b>.`;
+    else if (kind === 'fifty') {
+      const wrong = shuffle([...app.querySelectorAll('[data-opt]')].filter(b => b.dataset.opt !== q.c.code && !b.disabled)).slice(0, 2);
+      wrong.forEach(b => { b.classList.add('dim'); b.disabled = true; });
+      text = 'Two wrong answers removed.';
+    } else if (kind === 'near') {
+      const n = GeoMap.nearHint(q.c.code, ringCodes(), S.q.view);
+      if (n) text = `Look ${n.dir} of ${esc(BY.get(n.code).name)}.`;
+    }
+    if (text) break;
+  }
+  el.innerHTML = `<span class="hinttext">Hint: ${text}</span>`;
 }
 
 /** Leave any quiz in progress. */
@@ -784,7 +810,9 @@ document.addEventListener('keydown', e => {
   if (!S || !S.inRound || !S.q) return;
   if (paused) { resume(); return; }
   if (e.target.tagName === 'INPUT') return;
-  if (S.q.options && !S.q.answered && /^[1-4]$/.test(e.key)) {
+  if (!S.q.answered && (e.key === 'h' || e.key === 'H') && app.querySelector('#hintbtn')) {
+    giveHint();
+  } else if (S.q.options && !S.q.answered && /^[1-4]$/.test(e.key)) {
     const b = app.querySelectorAll('[data-opt]')[Number(e.key) - 1];
     if (b) b.click();
   } else if (S.q.answered && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) {

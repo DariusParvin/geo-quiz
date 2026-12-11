@@ -99,6 +99,27 @@ export function findView(code, others) {
 }
 
 /** View showing two countries (the right answer and a wrong pick), or just the first. */
+/**
+ * A neighbour to steer by for a find-it hint: one of the three nearest countries that is at least
+ * easy to spot (not a speck of an island) and inside the view, and which way to look from it, e.g. { code: 'ET', dir: 'north' }.
+ */
+export function nearHint(code, others, view) {
+  const A = M.info.get(code);
+  const inView = i => !view || d3.geoDistance(i.center, view.center) * 180 / Math.PI < view.radius * 0.8;
+  const near = others
+    .map(o => ({ o, i: o !== code && M.info.get(o) }))
+    .filter(x => x.i && x.i.radius >= 2.5 && inView(x.i))
+    .map(x => ({ ...x, d: d3.geoDistance(A.center, x.i.center) }))
+    .sort((a, b) => a.d - b.d).slice(0, 3);
+  if (!near.length) return null;
+  const B = near[Math.floor(Math.random() * near.length)];
+  const lon = ((A.center[0] - B.i.center[0] + 540) % 360) - 180;
+  const dx = lon * Math.cos(A.center[1] * Math.PI / 180), dy = A.center[1] - B.i.center[1];
+  const ns = dy > 0 ? 'north' : 'south', ew = dx > 0 ? 'east' : 'west';
+  const dir = Math.abs(dx) > 2 * Math.abs(dy) ? ew : Math.abs(dy) > 2 * Math.abs(dx) ? ns : ns + '-' + ew;
+  return { code: B.o, dir };
+}
+
 export function pairView(a, b) {
   const A = M.info.get(a), B = b && M.info.get(b);
   if (!B) return countryView(a);
